@@ -27,7 +27,7 @@ button{background:#17304b;border:1px solid #31506d;color:var(--text);border-radi
 async function refresh(){try{
  const [a,v]=await Promise.all([fetch('/v1/audit/recent?limit=100').then(r=>r.json()),fetch('/v1/audit/verify').then(r=>r.json())]);
  const events=a.events||[], decisions=events.filter(x=>x.event?.decision);
- const ds=decisions.map(x=>x.event.decision);
+ const ds=decisions.map(x=>({...x.event.decision,ts:x.ts}));
  document.getElementById('total').textContent=ds.length;
  document.getElementById('blocked').textContent=ds.filter(x=>x.outcome==='BLOCK').length;
  document.getElementById('stepup').textContent=ds.filter(x=>x.outcome==='STEP-UP VALIDATION').length;
