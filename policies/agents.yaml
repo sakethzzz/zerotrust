@@ -1,0 +1,34 @@
+# Example Acme Global least-privilege policy. Replace tool names with the sandbox catalogue.
+agents:
+  finance:
+    name: Finance Agent
+    token: ${ZT_TOKEN_FINANCE}
+    allowed_tools: ["finance_*", "read_public_*"]
+    default_sensitivity: confidential
+    require_approval_for: ["*_payment*", "*_wire*", "*_delete*"]
+  hr:
+    name: HR Agent
+    token: ${ZT_TOKEN_HR}
+    allowed_tools: ["hr_*", "read_public_*"]
+    default_sensitivity: confidential
+    require_approval_for: ["*_salary*", "*_terminate*", "*_export*"]
+  cloud_operations:
+    name: Cloud Operations Agent
+    token: ${ZT_TOKEN_CLOUD_OPERATIONS}
+    allowed_tools: ["cloud_read_*", "cloud_restart_*", "read_public_*"]
+    default_sensitivity: internal
+    require_approval_for: ["*_delete*", "*_iam*", "*_policy*"]
+  security_investigator:
+    name: Security Investigator
+    token: ${ZT_TOKEN_SECURITY_INVESTIGATOR}
+    allowed_tools: ["security_*", "logs_read_*", "read_public_*"]
+    default_sensitivity: confidential
+    require_approval_for: ["*_contain*", "*_disable*"]
+  customer_support:
+    name: Customer Support Agent
+    token: ${ZT_TOKEN_CUSTOMER_SUPPORT}
+    allowed_tools: ["support_*", "customer_read_*", "read_public_*"]
+    default_sensitivity: internal
+    require_approval_for: ["*_refund*", "*_export*", "*_delete*"]
+defaults:
+  unknown_agent: BLOCK
