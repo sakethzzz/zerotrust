@@ -61,3 +61,11 @@ def test_mcp_stdio_proxy_forwards_safe_call_to_real_child_process(tmp_path, monk
     assert response["id"] == 11
     assert response["result"]["content"][0]["text"] == "upstream executed"
     assert verify(str(tmp_path/"audit.jsonl"))[0]
+
+def test_unresolved_environment_placeholder_is_not_accepted(tmp_path, monkeypatch):
+    monkeypatch.delenv("ZT_TOKEN_FINANCE", raising=False)
+    policy_file=tmp_path/"agents.yaml"
+    policy_file.write_text("agents:\n  finance:\n    token: ${ZT_TOKEN_FINANCE}\n    allowed_tools: ['*']\n")
+    decision=decide("finance","${ZT_TOKEN_FINANCE}","finance_read",{},PolicyStore(str(policy_file)))
+    assert decision.outcome == "BLOCK"
+    assert "invalid_or_missing_agent_token" in decision.signals
