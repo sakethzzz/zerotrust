@@ -67,8 +67,15 @@ def decide(agent: str, token: str | None, tool: str, arguments: dict[str, Any], 
     risk = 0
     if not p:
         signals.append("unknown_agent_identity"); risk += 100
-    elif not verified_identity and (not token or token != os.getenv(f"ZT_TOKEN_{agent.upper().replace('-', '_')}", p.get("token", ""))):
-        signals.append("invalid_or_missing_agent_token"); risk += 100
+    elif not verified_identity:
+        token_env = f"ZT_TOKEN_{agent.upper().replace('-', '_')}"
+        expected_token = os.getenv(token_env)
+        if expected_token is None:
+            expected_token = str(p.get("token", ""))
+            if expected_token.startswith("${") and expected_token.endswith("}"):
+                expected_token = ""
+        if not token or not expected_token or token != expected_token:
+            signals.append("invalid_or_missing_agent_token"); risk += 100
     allowed = p.get("allowed_tools", [])
     if allowed and not any(fnmatch.fnmatch(tool, pat) for pat in allowed):
         signals.append("tool_not_in_agent_allowlist"); risk += 75
