@@ -31,6 +31,7 @@ class Decision:
     explanation: str
     remediation: str
     latency_ms: float
+    trust_score: int = 70
 
 class PolicyStore:
     def __init__(self, path: str | None = None):
