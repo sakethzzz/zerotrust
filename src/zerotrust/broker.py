@@ -36,7 +36,9 @@ def _run(call):
     return str(_v(call,"run_id",default=_v(s,"run_id","id",default="default")))
 def _class(call):
     r=_v(call,"resource","resource_name",default={})
-    return str(_v(r,"classification","sensitivity",default=_v(call,"sensitivity",default="internal")))
+    value=_v(r,"classification","sensitivity",default=_v(call,"sensitivity",default="internal"))
+    value=_v(value,"value",default=value)
+    return str(value).split(".")[-1].lower()
 def _op(call):
     if _v(call,"sends_data","is_send",default=False): return "egress"
     if _v(call,"writes_data","is_write",default=False): return "write"
