@@ -50,8 +50,11 @@ def _op(call):
     return "read"
 def _audit_event(call,payload,kind="decision"):
     agent,_=_identity(call)
-    return {"type":kind,"agent":agent,"tool":_tool(call),"run_id":_run(call),
-            "classification":_class(call),"operation":_op(call),"payload":payload}
+    base={"type":kind,"agent":agent,"tool":_tool(call),"run_id":_run(call),
+          "classification":_class(call),"operation":_op(call)}
+    if kind=="decision": base["decision"]=payload
+    else: base["details"]=payload
+    return base
 
 def decide(call):
     agent,identity=_identity(call)
