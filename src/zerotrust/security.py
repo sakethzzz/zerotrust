@@ -34,6 +34,10 @@ def redact_output(value:Any):
     def walk(v):
         if isinstance(v,str):
             out=v
+            for code,pat,weight,severity in RULES:
+                if pat.search(out):
+                    findings.append({"code":"OUTPUT_"+code,"matches":1})
+                    if severity=="critical": out=pat.sub("[UNTRUSTED_INSTRUCTION_REMOVED]",out)
             for code,pat,_ in SECRETS:
                 out,n=pat.subn("[REDACTED_SENSITIVE_VALUE]",out)
                 if n:findings.append({"code":"OUTPUT_"+code,"matches":n})
