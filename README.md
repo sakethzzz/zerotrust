@@ -1,48 +1,87 @@
-# ZeroTrust — Agent Security Broker
+# ZeroTrust MCP Security Broker
 
-Open-source inline security control plane for AI-agent tool calls. Built for the Techfest 2026–27 × Zscaler challenge.
-
-> **Status: early MVP scaffold.** Policy engine, HTTP authorization gate, risk signals, hash-chained audit log and unit tests are implemented. The Sentinel Sandbox ZIP has not yet been inspected locally, so the exact broker contract, MCP transport adapter and Bronze result are **not verified**. Do not represent this commit as Bronze-passing.
-
-## Implemented
-- Five Acme-style agent policy profiles and least-privilege tool allowlists.
-- Dynamic policy file reload endpoint (no process restart).
-- Four graded outcomes: ALLOW, ALLOW WITH MONITORING, STEP-UP VALIDATION, BLOCK.
-- Baseline prompt-injection and credential/PII-like pattern signals.
-- Hash-chained JSONL audit log with tamper verification CLI.
-- Containerized FastAPI authorization gate, non-root user and read-only root filesystem.
+A lightweight, fail-closed security gateway for MCP tool calls. It provides agent identity checks, per-agent tool allowlists, prompt-injection and sensitive-data heuristics, risk-based decisions, a hash-chained audit log, a REST API, and an MCP stdio proxy.
 
 ## Run locally
-```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e '.[dev]'
-uvicorn zerotrust.app:app --reload --port 8080
-pytest -q
-```
-Or: `docker compose up --build`
 
-## Try a decision
-Set `ZT_TOKEN_FINANCE=demo` in the environment, then:
 ```bash
-curl -X POST http://localhost:8080/v1/authorize \
-  -H 'content-type: application/json' -H 'x-agent-token: demo' \
-  -d '{"agent":"finance","tool":"finance_read","arguments":{"query":"quarterly summary"}}'
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -e ".[dev]"
+uvicorn zerotrust.app:app --host 127.0.0.1 --port 8080
 ```
 
-## Audit verification
+Open http://127.0.0.1:8080 for the SOC dashboard. Health: `/health`.
+
+## Put the MCP gateway in front of an existing stdio server
+
+Install this package in the environment that launches the agent's MCP servers. Configure the MCP server command to run ZeroTrust and pass the upstream server command after `--`.
+
+Example (Linux/macOS):
 ```bash
-zerotrust-verify data/audit.jsonl
+export ZT_AGENT_ID=finance
+export ZT_AGENT_TOKEN='replace-with-a-long-random-token'
+export ZT_TOKEN_FINANCE="$ZT_AGENT_TOKEN"
+export ZT_POLICY_FILE="$PWD/policies/agents.yaml"
+export ZT_AUDIT_FILE="$PWD/data/audit.jsonl"
+zerotrust-mcp-proxy -- npx -y @modelcontextprotocol/server-filesystem /tmp
 ```
 
-## API
+Example MCP client server entry:
+```json
+{
+  "mcpServers": {
+    "guarded-filesystem": {
+      "command": "zerotrust-mcp-proxy",
+      "args": ["--", "npx", "-y", "@modelcontextprotocol/server-filesystem", "/tmp"],
+      "env": {
+        "ZT_AGENT_ID": "finance",
+        "ZT_AGENT_TOKEN": "replace-with-a-long-random-token",
+        "ZT_TOKEN_FINANCE": "replace-with-a-long-random-token",
+        "ZT_POLICY_FILE": "/absolute/path/to/policies/agents.yaml",
+        "ZT_AUDIT_FILE": "/absolute/path/to/data/audit.jsonl"
+      }
+    }
+  }
+}
+```
+
+Replace the sample policy's tool patterns with the actual upstream MCP tool names. Use a distinct token per agent. Never commit real tokens. The proxy forwards safe allowed `tools/call` requests to the upstream process; BLOCK and STEP-UP requests are returned as JSON-RPC errors and recorded. This first adapter targets MCP stdio transport; it is not an HTTP/SSE MCP gateway.
+
+## REST API
+
 - `GET /health`
-- `POST /v1/authorize`
-- `POST /v1/tools/call` (gate only; upstream tool execution adapter not yet connected)
-- `POST /v1/policy/reload` (requires `x-admin-token` matching `ZT_ADMIN_TOKEN`)
+- `POST /v1/authorize` with `X-Agent-Token`
+- `POST /v1/tools/call` — policy gate only; does not execute an upstream tool
+- `POST /v1/policy/reload` with `X-Admin-Token`
+- `GET /v1/audit/recent`
 - `GET /v1/audit/verify`
 
-## Important limitations
-This is **not yet the scored Sentinel MCP proxy**. The sandbox broker contract must be inspected and implemented before competition use. Pattern matching is a baseline, not a semantic classifier. Step-up returns HTTP 428 and does not contact an approver. Tool execution is not forwarded until the sandbox transport and identity contract are known. Per-tool fail-open/fail-closed behavior and output-side DLP remain to be integrated.
+Set `ZT_ADMIN_TOKEN` before enabling policy reload. Do not expose the REST API publicly without TLS, authentication, and network restrictions.
 
-## Evaluation
-Run `pytest -q`. Record Sentinel replay/live results separately; never claim benchmark metrics until actually measured.
+## Docker
+
+```bash
+docker build -t zerotrust-broker .
+docker run --rm -p 8080:8080 zerotrust-broker
+```
+
+## Tests
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+docker build -t zerotrust-broker:ci .
+```
+
+GitHub Actions runs the tests and Docker build on every push and pull request.
+
+## Security notes and current limits
+
+- Default deny for unknown agents; per-agent allowlists; explicit approval threshold.
+- Prompt-injection and secret detection are heuristic pattern checks, not a semantic classifier or DLP guarantee. They can miss attacks and produce false positives.
+- The stdio proxy handles request/response JSON-RPC line messages sequentially. Validate with the target MCP server/client before production.
+- The included policies are illustrative, not the Sentinel Sandbox catalogue.
+- Sentinel Sandbox integration and the official Bronze suite have **not** been run or verified. Do not claim competition compliance until that gate passes.
+- The REST `/v1/tools/call` route intentionally does not execute tools; use the stdio proxy for actual upstream forwarding.
