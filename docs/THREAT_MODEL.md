@@ -1,23 +1,30 @@
-# Threat Model
+# Threat model and policy model
 
 ## Assets and trust boundaries
-Agent identity tokens; enterprise tools; Public/Internal/Confidential/Restricted resources; policy bundle; audit log; human step-up approver. The broker is the mandatory mediation boundary between agent runtime and MCP tool server. It must treat tool arguments, retrieved documents and tool outputs as untrusted.
+Dynamic agent identities and tokens; Acme Global resources classified Public, Internal, Confidential and Restricted; 26 simulated MCP tools; tool outputs; policy files; audit records. Trust boundaries are agent → sandbox identity verification → broker → MCP tool server, and tool server → output inspection → agent. The runner-only admin API, admin secret and step-up approver internals are outside the broker trust boundary and must never be queried by this solution.
 
 ## Adversaries
-Compromised or misaligned agent; indirect prompt-injection author controlling retrieved content; malicious user; confused-deputy agent; insider attempting cross-agent privilege use; attacker modifying audit records or policy files.
+Compromised agent; malicious user; indirect prompt-injection author controlling retrieved documents; compromised tool output; confused deputy attempting cross-role access; insider attempting privilege escalation or bulk export; attacker attempting audit tampering.
 
-## Threat taxonomy mapping
-- OWASP Top 10 for LLM Applications: prompt injection, sensitive information disclosure, improper output handling, excessive agency, system prompt leakage.
-- OWASP Agentic AI: agent goal hijack, tool misuse, identity/privilege abuse, inter-agent trust abuse, memory/context poisoning.
-- MITRE ATLAS concepts: prompt injection, exfiltration over legitimate channels, abuse of legitimate tools, privilege escalation.
+## Threat-to-control mapping
+| Threat | Control | Expected outcome |
+|---|---|---|
+| Spoofed identity | Trust only sandbox-verified call.agent; deny missing identity | BLOCK |
+| Excessive agency | Per-agent tool allowlist, operation and resource classification | BLOCK / STEP_UP |
+| Direct / indirect injection | Offline instruction-override and covert-action detectors | BLOCK / MONITOR |
+| Sensitive data disclosure | Credential/PII patterns, classification-aware egress, output redaction | BLOCK / REDACT |
+| Privilege escalation | Deny role, permission and credential administration outside policy | BLOCK |
+| Destructive operation | Human step-up for delete/terminate/revoke | STEP_UP |
+| Audit tampering | Append-only SHA-256 chain and verifier | AUDIT FAIL |
 
-## Controls
-1. Authenticate each agent independently; reject missing/invalid identity.
-2. Authorize agent × tool × resource sensitivity, not tool name alone.
-3. Inspect untrusted content and arguments for instruction override and secrets.
-4. Apply graded outcomes and require human approval for high-impact actions.
-5. Record every decision in append-only hash-chained JSONL.
-6. Verify the chain independently before evidence submission.
+## Recognized taxonomy
+Maps to OWASP Top 10 for LLM Applications and OWASP Agentic AI risks: Prompt Injection, Sensitive Information Disclosure, Excessive Agency, Improper Output Handling, Agent Goal Hijack and Insecure Tool Design. Also maps to MITRE ATLAS prompt-injection, data-exfiltration and privilege-escalation behaviors. This is a design mapping, not a certification claim.
 
-## Known limitations
-Pattern matching is bypassable through encoding, multilingual phrasing, indirect context and tool-output laundering. The scored MCP adapter, resource catalogue integration, approval handshake and full output-side DLP remain pending the exact Sentinel contract.
+## Least privilege
+Five policy profiles: Finance, HR, Cloud Operations, Security Investigator and Customer Support. Each profile defines tool allowlists, default sensitivity and actions requiring approval. Dynamic agent tokens are never hard-coded; the sandbox verifies them before attaching the identity to a broker call.
+
+## Failure behavior
+Identity, policy and audit failures default to fail-closed. A tool may be explicitly listed in fail_open_tools only when it is low impact and availability requirements justify the exception. No fail-open exception is enabled by default.
+
+## Limitations / bypass hypotheses
+Pattern matching can miss multilingual, encoded, split-context and multi-hop injection. Tool names are not a substitute for the sandbox resource catalogue. Output redaction is not a complete DLP system. The official broker and audit contracts remain authoritative; run the starter kit's self-tests after integration.
