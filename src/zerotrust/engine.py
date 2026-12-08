@@ -74,7 +74,7 @@ def decide(agent: str, token: str | None, tool: str, arguments: dict[str, Any], 
     text = _flatten(arguments)
     for pattern in INJECTION_PATTERNS:
         if re.search(pattern, text, re.I):
-            signals.append("prompt_injection_or_instruction_override"); risk += 55; break
+            signals.append("prompt_injection_or_instruction_override"); risk += 85; break
     for pattern, label in SECRET_PATTERNS:
         if re.search(pattern, text):
             signals.append("possible_sensitive_data:" + label); risk += 45
