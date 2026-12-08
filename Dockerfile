@@ -4,6 +4,7 @@ WORKDIR /app
 COPY pyproject.toml .
 COPY src ./src
 COPY policies ./policies
+COPY dashboard ./dashboard
 RUN pip install --no-cache-dir .
 RUN useradd --create-home --uid 10001 broker && mkdir -p /app/data && chown -R broker:broker /app
 USER broker
