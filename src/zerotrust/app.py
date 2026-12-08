@@ -1,7 +1,7 @@
 from __future__ import annotations
 import os
 from typing import Any
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException\nfrom fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from .engine import PolicyStore, decide
 from .audit import AuditLog
@@ -42,3 +42,4 @@ def verify_audit():
     from .audit import verify
     ok, message = verify(str(audit.path))
     return {"valid":ok,"message":message}
+\napp.mount("/", StaticFiles(directory="dashboard", html=True), name="dashboard")\n
