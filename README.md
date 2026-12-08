@@ -85,3 +85,7 @@ GitHub Actions runs the tests and Docker build on every push and pull request.
 - The included policies are illustrative, not the Sentinel Sandbox catalogue.
 - Sentinel Sandbox integration and the official Bronze suite have **not** been run or verified. Do not claim competition compliance until that gate passes.
 - The REST `/v1/tools/call` route intentionally does not execute tools; use the stdio proxy for actual upstream forwarding.
+
+
+## Current gateway verification
+The automated suite includes a child-process forwarding test for the MCP stdio gateway, in addition to policy and audit checks.
