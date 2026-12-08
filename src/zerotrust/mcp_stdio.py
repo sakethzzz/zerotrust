@@ -6,6 +6,7 @@ Run this as the MCP server command in an agent's MCP configuration. It starts th
 real upstream MCP server, inspects every tools/call request, and forwards only
 permitted calls. MCP stdio uses one JSON-RPC message per line.
 """
+import argparse
 import json
 import os
 import shlex
@@ -25,15 +26,10 @@ def _write(message: dict[str, Any]) -> None:
 
 
 def _error(request_id: Any, decision: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "jsonrpc": "2.0",
-        "id": request_id,
-        "error": {
-            "code": ERROR_CODE,
-            "message": "ZeroTrust blocked this MCP tool call",
-            "data": decision,
-        },
-    }
+    return {"jsonrpc": "2.0", "id": request_id, "error": {
+        "code": ERROR_CODE, "message": "ZeroTrust blocked this MCP tool call",
+        "data": decision,
+    }}
 
 
 def inspect_tool_call(message: dict[str, Any], agent: str, token: str | None,
@@ -68,10 +64,8 @@ def run(command: list[str]) -> int:
     policy = PolicyStore()
     audit = AuditLog()
     try:
-        upstream = subprocess.Popen(
-            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=sys.stderr, text=True, bufsize=1,
-        )
+        upstream = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=sys.stderr, text=True, bufsize=1)
     except OSError as exc:
         print(f"ZeroTrust: could not start upstream MCP server: {exc}", file=sys.stderr)
         return 3
@@ -93,8 +87,6 @@ def run(command: list[str]) -> int:
                     continue
             upstream.stdin.write(raw_line if raw_line.endswith("\n") else raw_line + "\n")
             upstream.stdin.flush()
-            # MCP stdio is request/response over newline-delimited JSON. Forward
-            # server notifications as they arrive and stop at this request's reply.
             request_id = message.get("id") if isinstance(message, dict) else None
             if request_id is None:
                 continue
@@ -119,3 +111,16 @@ def run(command: list[str]) -> int:
             except subprocess.TimeoutExpired:
                 upstream.kill()
                 upstream.wait()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="ZeroTrust MCP stdio gateway")
+    parser.add_argument("command", nargs=argparse.REMAINDER,
+                        help="upstream MCP server command; separate with --")
+    args = parser.parse_args()
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    raise SystemExit(run(command))
+
+
+if __name__ == "__main__":
+    main()
