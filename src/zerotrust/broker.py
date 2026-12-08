@@ -86,6 +86,7 @@ def decide(call):
         if os.getenv("ZT_ADAPTIVE_TRUST","true").lower()=="true":
             trust=max(0,trust-min(25,d.risk_score//4)) if d.risk_score>=45 else min(90,trust+1)
             _TRUST[key]=trust
+            d=replace(d,trust_score=trust)
             if trust<30 and d.outcome in ("ALLOW","ALLOW WITH MONITORING"):
                 d=replace(d,outcome="STEP-UP VALIDATION",risk_score=max(60,d.risk_score),
                           signals=d.signals+["adaptive_trust_degraded"])
