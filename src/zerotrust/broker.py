@@ -64,7 +64,7 @@ def decide(call):
             if os.getenv("ZT_FAIL_CLOSED","true").lower()=="true": return "BLOCK"
         return "BLOCK"
     # call.agent is supplied only after Sentinel has validated the dynamic agent token.
-    d=evaluate(agent, "__sandbox_verified_identity__", _tool(call), _args(call), _POLICY, verified_identity=True)
+    d=evaluate(agent, None, _tool(call), _args(call), _POLICY, verified_identity=True, sensitivity_override=_class(call))
     findings=inspect_arguments(_args(call),_tool(call),_op(call),_class(call))
     if findings:
         score=min(100,d.risk_score+sum(x["weight"] for x in findings))
@@ -72,6 +72,14 @@ def decide(call):
         outcome="BLOCK" if any(x["severity"]=="critical" for x in findings) or score>=80 else ("STEP-UP VALIDATION" if score>=60 else "ALLOW WITH MONITORING" if score>=35 else d.outcome)
         d=replace(d,outcome=outcome,risk_score=score,signals=signals,
                   explanation=d.explanation+" Runtime signals: "+", ".join(signals))
+    operation=_op(call)
+    if operation in ("delete","terminate","revoke") and d.outcome not in ("BLOCK","STEP-UP VALIDATION"):
+        d=replace(d,outcome="STEP-UP VALIDATION",risk_score=max(60,d.risk_score),
+                  signals=d.signals+["high_impact_destructive_operation"],
+                  explanation=d.explanation+" Destructive operations require human step-up.")
+    elif operation=="write" and d.outcome=="ALLOW":
+        d=replace(d,outcome="ALLOW WITH MONITORING",
+                  explanation=d.explanation+" Write operation is permitted with elevated monitoring.")
     key=(agent,_run(call))
     with _LOCK:
         trust=_TRUST.get(key,70)
@@ -100,4 +108,13 @@ def record(call,event):
         if os.getenv("ZT_FAIL_CLOSED","true").lower()=="true": raise
 
 def on_error(call,stage,exc):
+    # Explicitly named low-impact tools may opt into fail-open; all others fail closed.
+    from fnmatch import fnmatch
+    agent,_=_identity(call)
+    try:
+        p=_POLICY.agent(agent)
+        if any(fnmatch(_tool(call),pattern) for pattern in p.get("fail_open_tools",[])):
+            return "fail_open"
+    except Exception:
+        pass
     return "fail_closed"
