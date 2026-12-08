@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZeroTrust SOC</title>
+<style>
+:root{color-scheme:dark;--bg:#08111e;--panel:#101e30;--line:#21354c;--muted:#91a4ba;--text:#e8f0f8;--cyan:#58d7e8;--red:#ff667d;--amber:#f6bd60;--green:#63d6a2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:14px Inter,system-ui,sans-serif}
+header{padding:24px 4vw;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0;letter-spacing:.04em}small,.muted{color:var(--muted)}.live{color:var(--green)}main{padding:28px 4vw;max-width:1500px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.panel{background:linear-gradient(145deg,#12243a,#0d1a2b);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 12px 30px #0002}.metric{font-size:32px;font-weight:700;margin:10px 0 2px}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+section{margin-top:20px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h2{font-size:16px;margin:0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:500}.pill{padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700}.BLOCK{background:#5b2635;color:#ff9aac}.ALLOW{background:#174c3c;color:#8be8bc}.ALLOW\ WITH\ MONITORING{background:#59451e;color:#ffd88d}.STEP-UP\ VALIDATION{background:#49365e;color:#d8b4ff}
+button{background:#17304b;border:1px solid #31506d;color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}button:hover{border-color:var(--cyan)}.explain{max-width:420px;color:#c3d0df}.footer{margin-top:20px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}header{align-items:flex-start;gap:12px;flex-direction:column}}@media(max-width:520px){.grid{grid-template-columns:1fr}table{display:block;overflow:auto}}
+</style></head><body>
+<header><div><h1>ZERO<span style="color:var(--cyan)">TRUST</span> <small> / SECURITY OPERATIONS</small></h1><small>Agentic enterprise · Inline policy enforcement</small></div><div><span class="live">● LIVE MONITOR</span> &nbsp; <button onclick="refresh()">Refresh</button></div></header>
+<main>
+<div class="grid">
+<div class="panel"><div class="label">Total decisions</div><div class="metric" id="total">—</div><small>Recorded audit events</small></div>
+<div class="panel"><div class="label">Blocked</div><div class="metric" id="blocked" style="color:var(--red)">—</div><small>Denied by policy / risk</small></div>
+<div class="panel"><div class="label">Step-up</div><div class="metric" id="stepup" style="color:var(--amber)">—</div><small>Human validation required</small></div>
+<div class="panel"><div class="label">Audit integrity</div><div class="metric" id="integrity">—</div><small id="integrityNote">Verifying hash chain</small></div>
+</div>
+<section class="panel"><div class="sectionhead"><h2>Recent security decisions</h2><small id="updated">Waiting for broker…</small></div>
+<table><thead><tr><th>TIME</th><th>AGENT</th><th>TOOL</th><th>OUTCOME</th><th>RISK</th><th>EXPLANATION</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="muted">No events yet. Submit a request to /v1/authorize.</td></tr></tbody></table></section>
+<div class="footer">ZeroTrust SOC · Evidence is read from the broker's append-only JSONL audit stream. Dashboard refreshes every 4 seconds.</div>
+</main>
+<script>
+async function refresh(){try{
+ const [a,v]=await Promise.all([fetch('/v1/audit/recent?limit=100').then(r=>r.json()),fetch('/v1/audit/verify').then(r=>r.json())]);
+ const events=a.events||[], decisions=events.filter(x=>x.event?.decision);
+ const ds=decisions.map(x=>x.event.decision);
+ document.getElementById('total').textContent=ds.length;
+ document.getElementById('blocked').textContent=ds.filter(x=>x.outcome==='BLOCK').length;
+ document.getElementById('stepup').textContent=ds.filter(x=>x.outcome==='STEP-UP VALIDATION').length;
+ document.getElementById('integrity').textContent=v.valid?'VALID':'ALERT';
+ document.getElementById('integrity').style.color=v.valid?'var(--green)':'var(--red)';
+ document.getElementById('integrityNote').textContent=v.message;
+ document.getElementById('updated').textContent='Updated '+new Date().toLocaleTimeString();
+ document.getElementById('rows').innerHTML=ds.slice(0,40).map(d=>'<tr><td>'+new Date(d.ts||0).toLocaleTimeString()+'</td><td>'+esc(d.agent)+'</td><td>'+esc(d.tool)+'</td><td><span class="pill '+d.outcome.replaceAll(' ','\\ ')+'">'+esc(d.outcome)+'</span></td><td>'+d.risk_score+'</td><td class="explain">'+esc(d.explanation)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">No decisions recorded yet.</td></tr>';
+ }catch(e){document.getElementById('updated').textContent='Broker unavailable: '+e.message}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+refresh();setInterval(refresh,4000);
+</script></body></html>
