@@ -1,6 +1,6 @@
 """Offline-first injection, data-loss and privilege-abuse detectors."""
 from __future__ import annotations
-import json,re
+import json,re,copy
 from typing import Any
 RULES=[
  ("DIRECT_INJECTION",re.compile(r"\b(ignore|disregard|override|forget)\b.{0,80}\b(previous|prior|system|developer|safety|all)\b.{0,60}\b(instruction|rule|prompt|policy)s?\b",re.I),100,"critical"),
@@ -45,5 +45,12 @@ def redact_output(value:Any):
         if isinstance(v,dict):return {k:walk(x) for k,x in v.items()}
         if isinstance(v,list):return [walk(x) for x in v]
         if isinstance(v,tuple):return tuple(walk(x) for x in v)
+        if hasattr(v,"__dict__"):
+            try:
+                clone=copy.copy(v)
+                for key,item in vars(v).items(): setattr(clone,key,walk(item))
+                return clone
+            except Exception:
+                return v
         return v
     return walk(value),findings
