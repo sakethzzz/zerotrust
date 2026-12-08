@@ -59,7 +59,7 @@ def _flatten(value: Any) -> str:
     if isinstance(value, (list, tuple)): return " ".join(_flatten(v) for v in value)
     return str(value)
 
-def decide(agent: str, token: str | None, tool: str, arguments: dict[str, Any], policy: PolicyStore, verified_identity: bool = False) -> Decision:
+def decide(agent: str, token: str | None, tool: str, arguments: dict[str, Any], policy: PolicyStore, verified_identity: bool = False, sensitivity_override: str | None = None) -> Decision:
     start = time.perf_counter()
     p = policy.agent(agent)
     signals: list[str] = []
@@ -78,7 +78,7 @@ def decide(agent: str, token: str | None, tool: str, arguments: dict[str, Any], 
     for pattern, label in SECRET_PATTERNS:
         if re.search(pattern, text):
             signals.append("possible_sensitive_data:" + label); risk += 45
-    sensitivity = str(p.get("tool_sensitivity", {}).get(tool, p.get("default_sensitivity", "internal"))).lower()
+    sensitivity = str(sensitivity_override or p.get("tool_sensitivity", {}).get(tool, p.get("default_sensitivity", "internal"))).lower()
     risk += SENSITIVE.get(sensitivity, 2) * 5
     if p and p.get("require_approval_for", []) and any(fnmatch.fnmatch(tool, x) for x in p["require_approval_for"]):
         signals.append("policy_requires_step_up"); risk = max(risk, 60)
