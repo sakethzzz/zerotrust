@@ -1,16 +1,12 @@
-# Copy this file and src/zerotrust/ into the official Sentinel Sandbox v1.1 root.
-# The sandbox package/CLI is supplied by that starter kit, not duplicated here.
+# Build this image with the official Sentinel Sandbox v1.1 root as the context.
+# First copy src/zerotrust/ and policies/ from this repository into that root.
 FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 ZT_POLICY_FILE=/app/policies/agents.yaml ZT_AUDIT_FILE=/data/audit.jsonl ZT_FAIL_CLOSED=true
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 ZT_POLICY_FILE=/app/policies/agents.yaml ZT_AUDIT_FILE=/data/audit.jsonl ZT_FAIL_CLOSED=true PYTHONPATH=/app/src
 WORKDIR /app
 RUN pip install --no-cache-dir uv
-COPY pyproject.toml ./
-COPY src ./src
-COPY policies ./policies
-RUN uv pip install --system .
+COPY . .
+RUN uv sync
 RUN useradd --create-home --uid 10001 broker && mkdir -p /data && chown -R broker:broker /data
 USER 10001:10001
 EXPOSE 8200
-# In the official sandbox build context, the sentinel CLI is installed by uv sync.
-# Override this command only if the starter kit specifies a different launcher.
 CMD ["uv", "run", "sentinel", "broker", "--module", "zerotrust.broker"]
