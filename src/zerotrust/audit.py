@@ -32,7 +32,7 @@ class AuditLog:
                         except Exception as exc: raise RuntimeError("refusing to append to malformed audit tail") from exc
             record = {"ts": datetime.now(timezone.utc).isoformat(), "prev_hash": previous, "event": event}
             record["hash"] = hashlib.sha256(_canonical(record)).hexdigest()
-            line = json.dumps(record, sort_keys=True, ensure_ascii=False) + "\\n"
+            line = json.dumps(record, sort_keys=True, ensure_ascii=False) + "\n"
             with self.path.open("a", encoding="utf-8") as f:
                 f.write(line)
                 f.flush()
