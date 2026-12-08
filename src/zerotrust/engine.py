@@ -59,14 +59,14 @@ def _flatten(value: Any) -> str:
     if isinstance(value, (list, tuple)): return " ".join(_flatten(v) for v in value)
     return str(value)
 
-def decide(agent: str, token: str | None, tool: str, arguments: dict[str, Any], policy: PolicyStore) -> Decision:
+def decide(agent: str, token: str | None, tool: str, arguments: dict[str, Any], policy: PolicyStore, verified_identity: bool = False) -> Decision:
     start = time.perf_counter()
     p = policy.agent(agent)
     signals: list[str] = []
     risk = 0
     if not p:
         signals.append("unknown_agent_identity"); risk += 100
-    elif not token or token != os.getenv(f"ZT_TOKEN_{agent.upper().replace('-', '_')}", p.get("token", "")):
+    elif not verified_identity and (not token or token != os.getenv(f"ZT_TOKEN_{agent.upper().replace('-', '_')}", p.get("token", ""))):
         signals.append("invalid_or_missing_agent_token"); risk += 100
     allowed = p.get("allowed_tools", [])
     if allowed and not any(fnmatch.fnmatch(tool, pat) for pat in allowed):
