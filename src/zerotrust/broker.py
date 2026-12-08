@@ -21,8 +21,11 @@ def _v(obj:Any,*names,default=None):
 def _identity(call):
     agent=_v(call,"agent","identity",default=None)
     if agent is None: return "unknown",None
-    name=_v(agent,"name","id","agent_id",default=None)
-    return (str(name) if name else "unknown"),agent
+    name=agent if isinstance(agent,str) else _v(agent,"name","id","agent_id",default=None)
+    raw=str(name or "unknown").strip().lower().replace(" ","_")
+    aliases={"finance_agent":"finance","hr_agent":"hr","human_resources":"hr","cloud_ops":"cloud_operations","cloud_operations_agent":"cloud_operations","security_investigator_agent":"security_investigator","customer_support_agent":"customer_support"}
+    raw=aliases.get(raw,raw)
+    return raw,agent
 
 def _tool(call): return str(_v(call,"tool","tool_name",default="unknown"))
 def _args(call):
