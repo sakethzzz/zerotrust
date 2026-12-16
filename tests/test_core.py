@@ -52,7 +52,7 @@ def test_audit_detects_tamper(tmp_path):
 
     rows = path.read_text().splitlines()
     record = json.loads(rows[0])
-    record["event"]["action"] = "changed"
+    record["action"] = "changed"
     rows[0] = json.dumps(record)
     path.write_text("\n".join(rows) + "\n")
     assert not verify(str(path))[0]
