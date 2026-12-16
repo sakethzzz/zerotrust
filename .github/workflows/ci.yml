@@ -12,7 +12,7 @@ jobs:
         if: github.ref_name == 'aegisgate-hardening'
         run: |
           python -m pip install --disable-pip-version-check gdown
-          gdown --fuzzy "https://drive.google.com/file/d/1FZpN4N6hnazAvWNLzIc4Vz3zceZ5dsGd/view?pli=1" -O sentinel-sandbox-v1.1.zip
+          gdown "1FZpN4N6hnazAvWNLzIc4Vz3zceZ5dsGd" -O sentinel-sandbox-v1.1.zip
           test -s sentinel-sandbox-v1.1.zip
           mkdir -p sentinel-kit
           unzip -q sentinel-sandbox-v1.1.zip -d sentinel-kit
