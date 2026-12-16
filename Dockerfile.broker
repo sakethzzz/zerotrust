@@ -1,12 +1,32 @@
-# Build this image with the official Sentinel Sandbox v1.1 root as the context.
-# First copy src/zerotrust/ and policies/ from this repository into that root.
-FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 ZT_POLICY_FILE=/app/policies/agents.yaml ZT_AUDIT_FILE=/data/audit.jsonl ZT_FAIL_CLOSED=true PYTHONPATH=/app/src
+# Build with the official Sentinel Sandbox v1.1 root as the context, after copying
+# this repository's src/zerotrust, policies/ and Dockerfile.broker into that root.
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+
 WORKDIR /app
-RUN pip install --no-cache-dir uv
-COPY . .
-RUN uv sync
-RUN useradd --create-home --uid 10001 broker && mkdir -p /data && chown -R broker:broker /data
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/src \
+    PYTHONDONTWRITEBYTECODE=1 \
+    BROKER_MODULE=zerotrust.broker \
+    SENTINEL_BROKER_HOST=0.0.0.0 \
+    SENTINEL_BROKER_PORT=8200 \
+    SENTINEL_UPSTREAM_URL=http://host.docker.internal:8100/mcp \
+    SENTINEL_APPROVER_URL=http://host.docker.internal:8102/approve \
+    ZT_POLICY_FILE=/app/policies/agents.yaml \
+    ZT_AUDIT_FILE=/data/audit.jsonl \
+    ZT_FAIL_CLOSED=true
+
+# Keep the official Sentinel package and lockfile untouched.
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+COPY policies ./policies
+
+RUN uv sync --frozen --no-dev \
+    && useradd --create-home --uid 10001 broker \
+    && mkdir -p /data \
+    && chown -R broker:broker /app /data
+
 USER 10001:10001
 EXPOSE 8200
-CMD ["uv", "run", "sentinel", "broker", "--module", "zerotrust.broker"]
+CMD ["sh", "-c", "exec uv run --no-sync sentinel broker --module \"$BROKER_MODULE\""]
