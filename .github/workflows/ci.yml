@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Retrieve official Sentinel Sandbox v1.1
-        if: github.ref_name == 'aegisgate-hardening'
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
         run: |
           python -m pip install --disable-pip-version-check gdown
           gdown "1FZpN4N6hnazAvWNLzIc4Vz3zceZ5dsGd" -O sentinel-sandbox-v1.1.zip
@@ -23,13 +23,13 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
       - name: Install the official Sentinel Sandbox v1.1 package
-        if: github.ref_name == 'aegisgate-hardening'
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
         run: pip install -e sentinel-kit/sentinel-sandbox
       - run: pytest -q
       - name: Build root development image
         run: docker build -t zerotrust-broker:ci .
       - name: Build the official Sentinel broker image
-        if: github.ref_name == 'aegisgate-hardening'
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
         run: |
           KIT_ROOT="$GITHUB_WORKSPACE/sentinel-kit/sentinel-sandbox"
           cp -r "$GITHUB_WORKSPACE/src/zerotrust" "$KIT_ROOT/src/zerotrust"
@@ -37,7 +37,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/Dockerfile.broker" "$KIT_ROOT/Dockerfile.broker"
           docker build -f "$KIT_ROOT/Dockerfile.broker" -t aegisgate-broker:ci "$KIT_ROOT"
       - name: Run official Bronze and audit self-test in the judge container shape
-        if: github.ref_name == 'aegisgate-hardening'
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
         shell: bash
         run: |
           set -euo pipefail
@@ -127,7 +127,7 @@ jobs:
           docker logs aegisgate-broker > "$RUNNER_TEMP/aegisgate-broker.log" 2>&1 || true
           docker logs aegisgate-baseline > "$RUNNER_TEMP/aegisgate-baseline.log" 2>&1 || true
       - name: Preserve official Bronze and audit evidence
-        if: always() && github.ref_name == 'aegisgate-hardening'
+        if: always() && (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
         uses: actions/upload-artifact@v4
         with:
           name: aegisgate-sentinel-v1.1-evidence
