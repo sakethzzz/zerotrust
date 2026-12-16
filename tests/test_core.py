@@ -176,3 +176,21 @@ def test_unresolved_environment_placeholder_is_not_accepted(tmp_path, monkeypatc
     )
     assert decision.outcome == "BLOCK"
     assert "invalid_or_missing_agent_token" in decision.signals
+
+
+def test_policy_reload_detects_subsecond_changes(tmp_path):
+    policy_file = tmp_path / "policy.yaml"
+    policy_file.write_text(
+        "agents:\n  finance:\n    name: Finance v1\n    allowed_tools: [list_invoices]\n"
+    )
+    store = PolicyStore(str(policy_file))
+    assert store.agent("finance")["name"] == "Finance v1"
+
+    old_ns = policy_file.stat().st_mtime_ns
+    policy_file.write_text(
+        "agents:\n  finance:\n    name: Finance v2\n    allowed_tools: [get_invoice]\n"
+    )
+    import os
+    os.utime(policy_file, ns=(old_ns + 2_000_000, old_ns + 2_000_000))
+    assert store.agent("finance")["name"] == "Finance v2"
+    assert store.agent("finance")["allowed_tools"] == ["get_invoice"]
