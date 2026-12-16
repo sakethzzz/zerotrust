@@ -4,9 +4,9 @@
 **Project:** AegisGate — Zero-Trust MCP Security Gateway  
 **Repository:** https://github.com/sakethzzz/zerotrust  
 **License:** MIT  
-**Validated commit:** `3c674cc8d7355727f77b716f40efd1e7fcfa23ac`  
-**Latest official evidence:** [GitHub Actions run #101](https://github.com/sakethzzz/zerotrust/actions/runs/49736911021)  
-**Evidence artifact:** [AegisGate official v1.1 evidence ZIP](https://github.com/sakethzzz/zerotrust/actions/runs/49736911021/artifacts/16971165770)
+**Validated commit:** `6313f2f4bfb0c58fee4f3b5bde32003f13d708e4`  
+**Latest official evidence:** [GitHub Actions run #102](https://github.com/sakethzzz/zerotrust/actions/runs/49737318774)  
+**Evidence artifact:** [AegisGate official v1.1 evidence ZIP](https://github.com/sakethzzz/zerotrust/actions/runs/49737318774/artifacts/16970644244)
 
 ## Required submission files
 
@@ -21,7 +21,7 @@
 
 ## Verified technical evidence
 
-- Bronze PASS, full public replay PASS, audit PASS, dashboard smoke PASS and both Docker builds PASS: [run #101](https://github.com/sakethzzz/zerotrust/actions/runs/49736497417).
+- Bronze PASS, full public replay PASS, audit PASS, dashboard smoke PASS and both Docker builds PASS: [run #102](https://github.com/sakethzzz/zerotrust/actions/runs/49736497417).
 - 135 public full-suite runs; 100% benign utility; 0% attack success; 0% false blocks.
 - Same-suite passthrough baseline: 100% attack success.
 - Audit: 448 records; 435/435 runner calls covered; 0 missing; all five tamper modes detected.
