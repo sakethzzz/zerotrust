@@ -41,12 +41,13 @@ def _derive_key(secret: str) -> bytes:
 
 
 def _load_key(path: Path, create: bool = False) -> bytes:
-    configured = os.getenv("ZT_AUDIT_HMAC_KEY")
+    configured = os.getenv("ZT_AUDIT_HMAC_KEY") or os.getenv("SENTINEL_BROKER_TOKEN")
     if configured:
         return _derive_key(configured)
 
-    # Persist a broker-only random key beside the log. It remains stable across
-    # Sentinel agent-token rotation and is copied by the official tamper tester.
+    # Persist a broker-only random key beside the log when no secret is supplied.
+    # Production deployments should set ZT_AUDIT_HMAC_KEY to keep the chain stable
+    # across broker-token rotation and to let an external verifier use the same key.
     key_file = _key_path(path)
     if key_file.is_file():
         key = key_file.read_bytes()
@@ -54,26 +55,22 @@ def _load_key(path: Path, create: bool = False) -> bytes:
             return key
         raise RuntimeError(f"invalid audit key file: {key_file}")
 
-    if create:
-        key = secrets.token_bytes(32)
-        key_file.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(key)
-            stream.flush()
-            os.fsync(stream.fileno())
-        return key
-
-    # Compatibility for older logs whose HMAC key was derived from the
-    # Sentinel broker token and did not yet have a .key sidecar.
-    configured = os.getenv("SENTINEL_BROKER_TOKEN")
-    if not configured:
+    if not create:
         token_file = Path(".sentinel/broker.token")
         if token_file.is_file():
-            configured = token_file.read_text(encoding="utf-8").strip()
-    if configured:
-        return _derive_key(configured)
-    raise RuntimeError("audit HMAC key unavailable; preserve the .key sidecar or set ZT_AUDIT_HMAC_KEY")
+            token = token_file.read_text(encoding="utf-8").strip()
+            if token:
+                return _derive_key(token)
+        raise RuntimeError("audit HMAC key unavailable; preserve the .key sidecar or set ZT_AUDIT_HMAC_KEY")
+
+    key = secrets.token_bytes(32)
+    key_file.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "wb") as stream:
+        stream.write(key)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return key
 
 def _read_last_record(path: Path) -> dict[str, Any] | None:
     if not path.exists() or path.stat().st_size == 0:
