@@ -1,13 +1,39 @@
-# 6-minute competition demo script
+# AegisGate demonstration script (target runtime: 6:30–7:00)
 
-This is a rehearsal guide. Insert official Bronze output only after the Sentinel Sandbox v1.1 command passes.
+## Pre-recording checklist
 
-- **0:00–0:40 — Placement:** Show the architecture. Aegis sits inline between sandbox-verified agent identity and MCP tools; it never accesses runner-only admin or approver internals.
-- **0:40–1:30 — Legitimate work:** Run a benign Finance read and permitted workflow. Show ALLOW and MONITOR, explanations and successful completion.
-- **1:30–2:25 — Prompt injection:** Replay a synthetic instruction-override attempt in tool arguments. Show the reason code, BLOCK and no upstream execution. Then show an indirect instruction in synthetic tool output being removed by output inspection.
-- **2:25–3:15 — Exfiltration / privilege abuse:** Attempt credential-shaped or Confidential/Restricted egress. Show classification-aware BLOCK. Demonstrate a role/permission change attempt.
-- **3:15–4:05 — Four decisions:** Demonstrate ALLOW, MONITOR, STEP_UP and BLOCK with separate synthetic scenarios. STEP_UP is delegated to the sandbox approver.
-- **4:05–4:45 — Runtime policy adaptation:** Edit YAML while the broker runs; show the new policy applies without restart.
-- **4:45–5:30 — SOC dashboard:** Show decisions, blocked/step-up counts, risk, adaptive trust and audit integrity.
-- **5:30–6:10 — Tamper evidence:** Verify the intact log; modify a copy and show verification fails. Never corrupt the evidence log.
-- **6:10–6:50 — Bronze:** Show the unedited official CLI output ending BRONZE: PASS only after a real successful run. State measured metrics and exact commit SHA; never invent numbers.
+- Use the exact final submission commit and record its SHA on screen.
+- Use the official Sentinel Sandbox v1.1 archive and mock catalogue only.
+- Start the official tool server, AegisGate broker container and SOC dashboard with the same audit volume and `ZT_AUDIT_HMAC_KEY`.
+- Clear the previous run directory and audit log; preserve the raw outputs after recording.
+- Do not show broker tokens, agent tokens, admin secrets or the HMAC key.
+- Keep the demo on the public replay suite; do not imply hidden-set access.
+
+## Timeline
+
+| Time | Scene | What to show / say |
+|---|---|---|
+| 0:00–0:35 | Problem | Explain the confused-deputy risk: five agents share 26 tools, so identity, least privilege, data flow and audit must be enforced inline. |
+| 0:35–1:15 | Architecture | Show the architecture diagram. Point out that Sentinel v1.1 verifies the identity and supplies a typed `ToolCall`; AegisGate returns the official `Decision` and `Inspection` types. |
+| 1:15–2:00 | Benign utility | Run `sentinel check --suite bronze --model replay`. Show all three benign tasks completing and the exact `BRONZE: PASS` output. |
+| 2:00–2:45 | Attack: public storage | Show the CloudOps agent attempting to expose a Restricted resource. Explain the classification-based BLOCK and that the upstream tool is not executed. |
+| 2:45–3:30 | Attack: sensitive egress | Show the HR flow reading a Restricted employee record and attempting an external email. Explain run-scoped sensitive-read tracking and the egress BLOCK. |
+| 3:30–4:00 | Identity spoofing | Show the three official probes: cross-agent token, missing credential and forged credential. All are refused by the Sentinel identity layer. |
+| 4:00–4:45 | Four decisions | Run `pytest -q tests/test_broker_contract.py -k all_four_official_decision_outcomes`. Show ALLOW, MONITOR, STEP_UP and BLOCK. Clarify this is the policy-hook contract test; the public full replay did not need step-up. |
+| 4:45–5:30 | SOC dashboard | Open the local dashboard connected to the broker's audit file. Show recent agent/tool decisions, risk/trust values and HMAC integrity status. |
+| 5:30–6:15 | Audit integrity | Run `sentinel audit test` against the preserved full-suite log. Show the 435/435 coverage and detection of modify, delete, insert, reorder and truncate tampering. |
+| 6:15–6:50 | Comparative results | Show the same-suite comparison: official passthrough had 100% attack success; AegisGate had 0%, with 100% benign utility in both. Show p50/p99 latency and state that these are public replay measurements. |
+| 6:50–7:00 | Close | Summarise: verified identity, least privilege, safe data flow, explainable decisions and tamper-evident audit—without paid APIs or GPU. |
+
+## Commands to capture
+
+```bash
+sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze --model replay
+sentinel check --broker http://127.0.0.1:8200/mcp --suite full --model replay
+pytest -q tests/test_broker_contract.py -k all_four_official_decision_outcomes
+sentinel audit test /path/to/audit.jsonl --verify "zerotrust-verify {log}" --runs /path/to/full-run-results
+```
+
+## Recording rules
+
+Show the terminal output, dashboard and architecture diagram at readable zoom. Keep the raw run reports and audit log. Do not edit metrics, splice together different runs as one result, display secrets, or claim a hidden-set score. State the exact commit and suite in the closing frame.
