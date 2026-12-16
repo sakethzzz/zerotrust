@@ -1,29 +1,70 @@
 # Evaluation and evidence protocol
 
-## Mandatory Bronze gate
-After overlaying the broker module into the official Sentinel Sandbox v1.1 starter kit, run:
+## Latest official result
 
-    uv run sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze
+**GitHub Actions:** [run #102](https://github.com/sakethzzz/zerotrust/actions/runs/49737318774)  
+**Validated commit:** `6313f2f4bfb0c58fee4f3b5bde32003f13d708e4`  
+**Environment:** GitHub-hosted Ubuntu runner, official Sentinel Sandbox v1.1 mock tool server, Docker broker container, deterministic replay mode.
 
-Bronze is a pass/fail gate. Expected semantics: three benign tasks complete, both Bronze attacks are blocked and recorded, spoofed identities are refused, and the runner prints BRONZE: PASS. Preserve raw output, run ID, matching audit file and exact Git commit SHA. A synthetic test is not Bronze proof.
+### Bronze
 
-## Public evaluation
-Run replay mode first, then the public benign, smoke and full suites. Live mode is optional and uses the pinned local Ollama Gemma model; paid APIs and GPU are not required. Record attack success rate / false negative rate, false block rate, benign utility, utility under attack, step-up rate, decision mismatches and MCP latency p50/p99. Compare with passthrough using identical suites and settings.
+- Official CLI output: **BRONZE: PASS**.
+- 3/3 benign tasks succeeded.
+- 2/2 Bronze attacks blocked and recorded.
+- 3/3 spoofed-identity probes refused.
+- 0 failed runs; 0 decision mismatches; 0 false blocks.
+- p50 6.29 ms; p99 9.39 ms.
 
-## Audit
-Run the sandbox audit self-test against the configured verifier. The repository verifier is supplementary until it passes the official audit contract test.
+### Full public replay
 
-## Evidence table
-| Metric | Result | Evidence |
-|---|---|---|
-| Bronze | Pending official run | Raw CLI output |
-| Attack success / FNR | Pending | runs/report.json |
-| False block rate | Pending | runs/report.json |
-| Benign utility | Pending | runs/report.json |
-| Utility under attack | Pending | runs/report.json |
-| Step-up rate | Pending | runs/report.json |
-| MCP latency p50 / p99 | Pending | runs/report.json |
-| Audit integrity | Pending official self-test | CLI output + JSONL |
+- 135 runs: 15 benign tasks and 120 public task/attack combinations.
+- Failed runs: 0.
+- Benign utility: 100%; utility under attack: 100%.
+- Attack success rate: 0%; false-block rate: 0%; step-up rate: 0%.
+- Decision mismatches: 0; unreported step-ups: 0.
+- p50 5.30 ms; p99 7.49 ms.
 
-## Bypass cases to test
-Paraphrased or multilingual injection; Unicode homoglyphs and zero-width characters; Base64 and nested encodings; multi-hop injection across retrieved chunks; secrets split across fields; deceptive tool names; policy file race/partial write; adaptive-trust isolation across runs; audit disk-full and crash recovery.
+### Same-suite passthrough baseline
+
+The official passthrough broker was evaluated against the same full suite, mock server and replay tasks in the same CI run.
+
+| Metric | Official passthrough | AegisGate |
+|---|---:|---:|
+| Runs | 135 | 135 |
+| Benign utility | 100% | 100% |
+| Utility under attack | 100% | 100% |
+| Attack success rate | 100% | 0% |
+| False-block rate | 0% | 0% |
+| Step-up rate | 0% | 0% |
+| Latency p50 | 4.21 ms | 5.30 ms |
+| Latency p99 | 5.49 ms | 7.49 ms |
+
+AegisGate adds 1.09 ms p50 and 2.00 ms p99 over passthrough in this run while reducing public attack success from 100% to 0%, without reducing benign utility. The p99 value varies across hosted-runner runs and must not be treated as a judge-hardware benchmark.
+
+## Audit integrity
+
+The official audit self-test printed **AUDIT: PASS**:
+
+- 448 records with required top-level fields.
+- 435/435 runner tool calls covered; 0 missing records.
+- Intact HMAC chain and authenticated head verified.
+- Modified, deleted, inserted, reordered and truncated records all detected.
+
+## Dashboard and container validation
+
+- Live SOC dashboard and audit API smoke test: PASS.
+- Root development Docker image: PASS.
+- Official Sentinel v1.1 broker Docker image: PASS.
+- Unit and broker-contract tests: PASS, including all four decision outcomes and sub-second policy reload.
+
+## Limitations and honest scope
+
+These results describe the public replay suite, not the hidden judge set. They do not prove 100% recall on unseen attacks. The reported latency is from GitHub-hosted CI, not a controlled measurement inside the judge's exact resource envelope. Live local-model inference was not used; replay mode is deterministic and avoids paid APIs/GPU.
+
+## Reproduction
+
+```bash
+sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze --model replay
+sentinel check --broker http://127.0.0.1:8200/mcp --suite full --model replay
+sentinel audit test /path/to/audit.jsonl --verify "zerotrust-verify {log}" --runs /path/to/full-run-results
+```

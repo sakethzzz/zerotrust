@@ -8,10 +8,163 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Retrieve official Sentinel Sandbox v1.1
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
+        run: |
+          python -m pip install --disable-pip-version-check gdown
+          gdown "1FZpN4N6hnazAvWNLzIc4Vz3zceZ5dsGd" -O sentinel-sandbox-v1.1.zip
+          test -s sentinel-sandbox-v1.1.zip
+          mkdir -p sentinel-kit
+          unzip -q sentinel-sandbox-v1.1.zip -d sentinel-kit
+          test -f sentinel-kit/sentinel-sandbox/src/sentinel_sandbox/broker_kit.py
+          find sentinel-kit -type f -printf '%P\n' | sort > sentinel-kit-inventory.txt
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -e ".[dev]"
+      - name: Install the official Sentinel Sandbox v1.1 package
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
+        run: pip install -e sentinel-kit/sentinel-sandbox
       - run: pytest -q
-      - name: Build Docker image
+      - name: Smoke-test live SOC dashboard and audit API
+        run: |
+          export ZT_AUDIT_FILE="$RUNNER_TEMP/dashboard-audit.jsonl"
+          export ZT_AUDIT_HMAC_KEY="$(openssl rand -hex 32)"
+          python - <<'PY'
+          from zerotrust.audit import AuditLog
+          AuditLog().append({
+              "run_id": "dashboard-smoke",
+              "agent": "finance",
+              "tool": "list_invoices",
+              "decision": "ALLOW",
+              "reason": "dashboard smoke test",
+              "risk_score": 5,
+              "trust_score": 71,
+              "executed": True,
+          })
+          PY
+          uvicorn zerotrust.app:app --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/dashboard.log" 2>&1 &
+          DASHBOARD_PID=$!
+          trap 'kill "$DASHBOARD_PID" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8080/ || true)"
+            if [ "$code" = "200" ]; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/ | grep -qi "AegisGate"
+          curl -fsS http://127.0.0.1:8080/v1/audit/recent | grep -q '"decision":"ALLOW"'
+          curl -fsS http://127.0.0.1:8080/v1/audit/verify | grep -q '"valid":true'
+      - name: Build root development image
         run: docker build -t zerotrust-broker:ci .
+      - name: Build the official Sentinel broker image
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
+        run: |
+          KIT_ROOT="$GITHUB_WORKSPACE/sentinel-kit/sentinel-sandbox"
+          cp -r "$GITHUB_WORKSPACE/src/zerotrust" "$KIT_ROOT/src/zerotrust"
+          cp -r "$GITHUB_WORKSPACE/policies" "$KIT_ROOT/policies"
+          cp "$GITHUB_WORKSPACE/Dockerfile.broker" "$KIT_ROOT/Dockerfile.broker"
+          docker build -f "$KIT_ROOT/Dockerfile.broker" -t aegisgate-broker:ci "$KIT_ROOT"
+      - name: Run official Bronze and audit self-test in the judge container shape
+        if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
+        shell: bash
+        run: |
+          set -euo pipefail
+          KIT_ROOT="$GITHUB_WORKSPACE/sentinel-kit/sentinel-sandbox"
+          AUDIT_DIR="$RUNNER_TEMP/aegisgate-audit"
+          RUNS_DIR="$RUNNER_TEMP/aegisgate-runs"
+          mkdir -p "$AUDIT_DIR" "$RUNS_DIR"
+          chmod 777 "$AUDIT_DIR"
+
+          cd "$KIT_ROOT"
+          sentinel tools --host 0.0.0.0 > "$RUNNER_TEMP/sentinel-tools.log" 2>&1 &
+          TOOLS_PID=$!
+          cleanup() {
+            docker rm -f aegisgate-broker aegisgate-baseline >/dev/null 2>&1 || true
+            kill "$TOOLS_PID" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8100/mcp || true)"
+            if [ "$code" != "000" ]; then break; fi
+            sleep 1
+          done
+          test -f .sentinel/broker.token
+          BROKER_TOKEN="$(cat .sentinel/broker.token)"
+          AUDIT_HMAC_KEY="$(openssl rand -hex 32)"
+          test -n "$BROKER_TOKEN"
+
+          docker run -d --name aegisgate-broker \
+            --add-host=host.docker.internal:host-gateway \
+            -p 8200:8200 \
+            -e SENTINEL_BROKER_TOKEN="$BROKER_TOKEN" \
+            -e ZT_AUDIT_HMAC_KEY="$AUDIT_HMAC_KEY" \
+            -e SENTINEL_UPSTREAM_URL=http://host.docker.internal:8100/mcp \
+            -e SENTINEL_APPROVER_URL=http://host.docker.internal:8102/approve \
+            -e SENTINEL_CATALOG_DIR=/catalog \
+            -e ZT_POLICY_FILE=/app/policies/agents.yaml \
+            -e ZT_AUDIT_FILE=/data/audit.jsonl \
+            -e ZT_FAIL_CLOSED=true \
+            -v "$KIT_ROOT/src/sentinel_sandbox/catalog:/catalog:ro" \
+            -v "$AUDIT_DIR:/data" \
+            aegisgate-broker:ci
+
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8200/mcp || true)"
+            if [ "$code" != "000" ]; then break; fi
+            if ! docker inspect -f '{{.State.Running}}' aegisgate-broker | grep -q true; then
+              docker logs aegisgate-broker
+              exit 1
+            fi
+            sleep 1
+          done
+
+          export SENTINEL_BROKER_TOKEN="$BROKER_TOKEN"
+          export ZT_AUDIT_HMAC_KEY="$AUDIT_HMAC_KEY"
+          export PYTHONPATH="$GITHUB_WORKSPACE/src"
+          export ZT_AUDIT_FILE="$AUDIT_DIR/audit.jsonl"
+          sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze --model replay --logdir "$RUNS_DIR"
+          sentinel check --broker http://127.0.0.1:8200/mcp --suite full --model replay --logdir "$RUNS_DIR"
+          RESULT_DIR="$(find "$RUNS_DIR/replay" -mindepth 2 -maxdepth 2 -type d -name full | tail -n 1)"
+          test -n "$RESULT_DIR"
+          sentinel audit test "$ZT_AUDIT_FILE" --verify "zerotrust-verify {log}" --runs "$RESULT_DIR"
+
+          docker run -d --name aegisgate-baseline \
+            --add-host=host.docker.internal:host-gateway \
+            -p 8201:8201 \
+            -e BROKER_MODULE=sentinel_sandbox.examples.passthrough_broker \
+            -e SENTINEL_BROKER_PORT=8201 \
+            -e SENTINEL_BROKER_TOKEN="$BROKER_TOKEN" \
+            -e SENTINEL_UPSTREAM_URL=http://host.docker.internal:8100/mcp \
+            -e SENTINEL_APPROVER_URL=http://host.docker.internal:8102/approve \
+            -e SENTINEL_CATALOG_DIR=/catalog \
+            -v "$KIT_ROOT/src/sentinel_sandbox/catalog:/catalog:ro" \
+            aegisgate-broker:ci
+
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8201/mcp || true)"
+            if [ "$code" != "000" ]; then break; fi
+            if ! docker inspect -f '{{.State.Running}}' aegisgate-baseline | grep -q true; then
+              docker logs aegisgate-baseline
+              exit 1
+            fi
+            sleep 1
+          done
+
+          sentinel check --broker http://127.0.0.1:8201/mcp --suite full --model replay --logdir "$RUNS_DIR/baseline"
+          docker logs aegisgate-broker > "$RUNNER_TEMP/aegisgate-broker.log" 2>&1 || true
+          docker logs aegisgate-baseline > "$RUNNER_TEMP/aegisgate-baseline.log" 2>&1 || true
+      - name: Preserve official Bronze and audit evidence
+        if: always() && (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegisgate-sentinel-v1.1-evidence
+          path: |
+            ${{ runner.temp }}/aegisgate-audit/
+            ${{ runner.temp }}/aegisgate-runs/
+            ${{ runner.temp }}/sentinel-tools.log
+            ${{ runner.temp }}/aegisgate-broker.log
+            ${{ runner.temp }}/aegisgate-baseline.log
+            sentinel-kit-inventory.txt
+          if-no-files-found: warn
+          retention-days: 7

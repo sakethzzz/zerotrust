@@ -17,7 +17,6 @@ SECRET_PATTERNS = [
     (r"(?i)\bAKIA[0-9A-Z]{16}\b", "AWS access key"),
     (r"(?i)\b(api[_-]?key|secret|password|token)\s*[:=]\s*['\"]?[^\s,'\"]{8,}", "credential-like value"),
     (r"\b\d{3}-\d{2}-\d{4}\b", "SSN-like identifier"),
-    (r"\b(?:\d[ -]*?){13,19}\b", "payment-card-like number"),
 ]
 @dataclass
 class Decision:
@@ -36,12 +35,12 @@ class Decision:
 class PolicyStore:
     def __init__(self, path: str | None = None):
         self.path = Path(path or os.getenv("ZT_POLICY_FILE", "policies/agents.yaml"))
-        self._mtime = 0.0
+        self._mtime = -1
         self._data: dict[str, Any] = {}
         self.reload(force=True)
     def reload(self, force: bool = False) -> bool:
         try:
-            mt = self.path.stat().st_mtime
+            mt = self.path.stat().st_mtime_ns
             if force or mt != self._mtime:
                 data = yaml.safe_load(self.path.read_text()) or {}
                 if not isinstance(data.get("agents"), dict): raise ValueError("policy must contain an agents mapping")
@@ -49,6 +48,7 @@ class PolicyStore:
                 return True
         except FileNotFoundError:
             self._data = {"agents": {}, "defaults": {"unknown_agent": "BLOCK"}}
+            self._mtime = -1
         return False
     def agent(self, name: str) -> dict[str, Any]:
         self.reload()

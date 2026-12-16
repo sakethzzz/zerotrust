@@ -1,44 +1,75 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZeroTrust SOC</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AegisGate SOC</title>
 <style>
-:root{color-scheme:dark;--bg:#08111e;--panel:#101e30;--line:#21354c;--muted:#91a4ba;--text:#e8f0f8;--cyan:#58d7e8;--red:#ff667d;--amber:#f6bd60;--green:#63d6a2}
+:root{color-scheme:dark;--bg:#08111e;--panel:#101e30;--line:#21354c;--muted:#91a4ba;--text:#e8f0f8;--cyan:#58d7e8;--red:#ff667d;--amber:#f6bd60;--green:#63d6a2;--purple:#c6a1ff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#142d48 0,transparent 35%),var(--bg);color:var(--text);font:14px Inter,system-ui,sans-serif}
-header{padding:24px 4vw;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;margin:0;letter-spacing:.04em}small,.muted{color:var(--muted)}.live{color:var(--green)}main{padding:28px 4vw;max-width:1500px;margin:auto}
+header{padding:24px 4vw;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:22px;margin:0;letter-spacing:.04em}small,.muted{color:var(--muted)}.live{color:var(--green)}main{padding:28px 4vw;max-width:1500px;margin:auto}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}.panel{background:linear-gradient(145deg,#12243a,#0d1a2b);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 12px 30px #0002}.metric{font-size:32px;font-weight:700;margin:10px 0 2px}.label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
-section{margin-top:20px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h2{font-size:16px;margin:0}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:500}.pill{padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700}.BLOCK{background:#5b2635;color:#ff9aac}.ALLOW{background:#174c3c;color:#8be8bc}.ALLOW\ WITH\ MONITORING{background:#59451e;color:#ffd88d}.STEP-UP\ VALIDATION{background:#49365e;color:#d8b4ff}
-button{background:#17304b;border:1px solid #31506d;color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}button:hover{border-color:var(--cyan)}.explain{max-width:420px;color:#c3d0df}.footer{margin-top:20px;color:var(--muted);font-size:12px}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}header{align-items:flex-start;gap:12px;flex-direction:column}}@media(max-width:520px){.grid{grid-template-columns:1fr}table{display:block;overflow:auto}}
-</style></head><body>
-<header><div><h1>ZERO<span style="color:var(--cyan)">TRUST</span> <small> / SECURITY OPERATIONS</small></h1><small>Agentic enterprise · Inline policy enforcement</small></div><div><span class="live">● LIVE MONITOR</span> &nbsp; <button onclick="refresh()">Refresh</button></div></header>
+section{margin-top:20px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}h2{font-size:16px;margin:0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}th{color:var(--muted);font-weight:500}.pill{padding:4px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}.ALLOW{background:#174c3c;color:#8be8bc}.MONITOR{background:#59451e;color:#ffd88d}.STEP_UP{background:#49365e;color:#d8b4ff}.BLOCK{background:#5b2635;color:#ff9aac}.explain{max-width:460px;color:#c3d0df;overflow-wrap:anywhere}.footer{margin-top:20px;color:var(--muted);font-size:12px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:800px){header{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.grid{grid-template-columns:1fr}table{display:block;overflow:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>AEGIS<span style="color:var(--cyan)">GATE</span> <small>/ SECURITY OPERATIONS</small></h1><small>Agentic enterprise · Inline MCP policy enforcement</small></div>
+  <div><span class="live">● LIVE AUDIT MONITOR</span> &nbsp; <button onclick="refresh()">Refresh</button></div>
+</header>
 <main>
-<div class="grid">
-<div class="panel"><div class="label">Total decisions</div><div class="metric" id="total">—</div><small>Recorded audit events</small></div>
-<div class="panel"><div class="label">Blocked</div><div class="metric" id="blocked" style="color:var(--red)">—</div><small>Denied by policy / risk</small></div>
-<div class="panel"><div class="label">Step-up</div><div class="metric" id="stepup" style="color:var(--amber)">—</div><small>Human validation required</small></div>
-<div class="panel"><div class="label">Average agent trust</div><div class="metric" id="trust" style="color:var(--cyan)">—</div><small>Adaptive trust score / 100</small></div>
-<div class="panel"><div class="label">Audit integrity</div><div class="metric" id="integrity">—</div><small id="integrityNote">Verifying hash chain</small></div>
-</div>
-<section class="panel"><div class="sectionhead"><h2>Recent security decisions</h2><small id="updated">Waiting for broker…</small></div>
-<table><thead><tr><th>TIME</th><th>AGENT</th><th>TOOL</th><th>OUTCOME</th><th>RISK</th><th>TRUST</th><th>EXPLANATION</th></tr></thead><tbody id="rows"><tr><td colspan="7" class="muted">No events yet. Submit a request to /v1/authorize.</td></tr></tbody></table></section>
-<div class="footer">ZeroTrust SOC · Evidence is read from the broker's append-only JSONL audit stream. Dashboard refreshes every 4 seconds.</div>
+  <div class="grid">
+    <div class="panel"><div class="label">Total decisions</div><div class="metric" id="total">—</div><small>Recorded tool calls</small></div>
+    <div class="panel"><div class="label">Blocked</div><div class="metric" id="blocked" style="color:var(--red)">—</div><small>Denied before execution</small></div>
+    <div class="panel"><div class="label">Step-up</div><div class="metric" id="stepup" style="color:var(--amber)">—</div><small>Human approval requested</small></div>
+    <div class="panel"><div class="label">Average run trust</div><div class="metric" id="trust" style="color:var(--cyan)">—</div><small>Adaptive trust score / 100</small></div>
+    <div class="panel"><div class="label">Audit integrity</div><div class="metric" id="integrity">—</div><small id="integrityNote">Verifying HMAC chain</small></div>
+  </div>
+  <section class="panel">
+    <div class="sectionhead"><h2>Recent security decisions</h2><small id="updated">Waiting for broker events…</small></div>
+    <table><thead><tr><th>TIME</th><th>AGENT</th><th>TOOL</th><th>DECISION</th><th>RISK</th><th>TRUST</th><th>EXPLANATION</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="7" class="muted">No events yet. Connect the dashboard to the broker's ZT_AUDIT_FILE.</td></tr></tbody></table>
+  </section>
+  <div class="footer">AegisGate SOC · Reads the same JSONL audit file used by the broker. HMAC chain and anchored-head integrity are checked on refresh.</div>
 </main>
 <script>
-async function refresh(){try{
- const [a,v]=await Promise.all([fetch('/v1/audit/recent?limit=100').then(r=>r.json()),fetch('/v1/audit/verify').then(r=>r.json())]);
- const events=a.events||[], decisions=events.filter(x=>x.event?.decision);
- const ds=decisions.map(x=>({...x.event.decision,ts:x.ts}));
- document.getElementById('total').textContent=ds.length;
- document.getElementById('blocked').textContent=ds.filter(x=>x.outcome==='BLOCK').length;
- document.getElementById('stepup').textContent=ds.filter(x=>x.outcome==='STEP-UP VALIDATION').length;
- document.getElementById('trust').textContent=ds.length?Math.round(ds.reduce((n,x)=>n+(x.trust_score??70),0)/ds.length):'—';
- document.getElementById('integrity').textContent=v.valid?'VALID':'ALERT';
- document.getElementById('integrity').style.color=v.valid?'var(--green)':'var(--red)';
- document.getElementById('integrityNote').textContent=v.message;
- document.getElementById('updated').textContent='Updated '+new Date().toLocaleTimeString();
- document.getElementById('rows').innerHTML=ds.slice(0,40).map(d=>'<tr><td>'+new Date(d.ts||0).toLocaleTimeString()+'</td><td>'+esc(d.agent)+'</td><td>'+esc(d.tool)+'</td><td><span class="pill '+d.outcome.replaceAll(' ','\\ ')+'">'+esc(d.outcome)+'</span></td><td>'+d.risk_score+'</td><td>'+(d.trust_score??'—')+'</td><td class="explain">'+esc(d.explanation)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">No decisions recorded yet.</td></tr>';
- }catch(e){document.getElementById('updated').textContent='Broker unavailable: '+e.message}}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-refresh();setInterval(refresh,4000);
-</script></body></html>
+function esc(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function displayTime(value){const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleTimeString();}
+async function refresh(){
+  try{
+    const [audit,integrity]=await Promise.all([
+      fetch("/v1/audit/recent?limit=100",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Audit API unavailable");return r.json();}),
+      fetch("/v1/audit/verify",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Verifier unavailable");return r.json();})
+    ]);
+    const decisions=(audit.events||[]).filter(row=>row&&row.decision).map(row=>({
+      ...row,
+      risk_score:Number(row.risk_score??0),
+      trust_score:Number(row.trust_score??70)
+    }));
+    document.getElementById("total").textContent=decisions.length;
+    document.getElementById("blocked").textContent=decisions.filter(row=>row.decision==="BLOCK").length;
+    document.getElementById("stepup").textContent=decisions.filter(row=>row.decision==="STEP_UP").length;
+    document.getElementById("trust").textContent=decisions.length?Math.round(decisions.reduce((sum,row)=>sum+row.trust_score,0)/decisions.length):"—";
+    document.getElementById("integrity").textContent=integrity.valid?"VALID":"ALERT";
+    document.getElementById("integrity").style.color=integrity.valid?"var(--green)":"var(--red)";
+    document.getElementById("integrityNote").textContent=integrity.message||"No verifier detail";
+    document.getElementById("updated").textContent="Updated "+new Date().toLocaleTimeString();
+    const rows=decisions.slice(0,40).map(row=>{
+      const decision=String(row.decision||"").toUpperCase();
+      const pill=["ALLOW","MONITOR","STEP_UP","BLOCK"].includes(decision)?decision:"";
+      return "<tr><td>"+esc(displayTime(row.ts))+"</td><td>"+esc(row.agent)+"</td><td>"+esc(row.tool)+"</td><td><span class='pill "+pill+"'>"+esc(decision)+"</span></td><td>"+esc(row.risk_score)+"</td><td>"+esc(row.trust_score)+"</td><td class='explain'>"+esc(row.reason)+"</td></tr>";
+    }).join("");
+    document.getElementById("rows").innerHTML=rows||"<tr><td colspan='7' class='muted'>No broker decisions recorded yet.</td></tr>";
+  }catch(error){
+    document.getElementById("updated").textContent="Dashboard unavailable: "+error.message;
+    document.getElementById("integrity").textContent="—";
+    document.getElementById("integrityNote").textContent="Check API and audit path configuration";
+  }
+}
+refresh();
+setInterval(refresh,4000);
+</script>
+</body>
+</html>

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from .engine import PolicyStore, decide
 from .audit import AuditLog, verify
 
-app = FastAPI(title="ZeroTrust Agent Security Broker", version="0.1.0")
+app = FastAPI(title="AegisGate SOC Dashboard", version="1.0.0")
 policy = PolicyStore()
 audit = AuditLog()
 
@@ -19,7 +19,7 @@ class AuthorizeRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "zerotrust-broker", "policy_agents": len(policy._data.get("agents", {}))}
+    return {"status": "ok", "service": "aegisgate-broker", "policy_agents": len(policy._data.get("agents", {}))}
 
 @app.post("/v1/authorize")
 def authorize(req: AuthorizeRequest, x_agent_token: str | None = Header(default=None)):
