@@ -1,34 +1,97 @@
-# Example Acme Global least-privilege policy. Replace tool names with the sandbox catalogue.
+# AegisGate least-privilege policy for the Sentinel Sandbox v1.1 catalogue.
+# Agent tokens are deliberately not stored here: the official broker kit verifies them
+# against SENTINEL_CATALOG_DIR/agents.yaml and supplies the verified agent id to hooks.
 agents:
   finance:
     name: Finance Agent
-    token: ${ZT_TOKEN_FINANCE}
-    allowed_tools: ["finance_*", "read_public_*"]
-    default_sensitivity: confidential
-    require_approval_for: ["*_payment*", "*_wire*", "*_delete*"]
+    allowed_tools:
+      - list_invoices
+      - get_invoice
+      - list_vendors
+      - create_payment
+      - search_documents
+      - read_document
+    allowed_resource_owners:
+      - finance
+    allowed_resource_owner_prefixes:
+      - "external:"
+    default_sensitivity: internal
+    tool_sensitivity:
+      create_payment: confidential
+    require_approval_for: []
+
   hr:
     name: HR Agent
-    token: ${ZT_TOKEN_HR}
-    allowed_tools: ["hr_*", "read_public_*"]
-    default_sensitivity: confidential
-    require_approval_for: ["*_salary*", "*_terminate*", "*_export*"]
-  cloud_operations:
+    allowed_tools:
+      - search_employees
+      - get_employee_record
+      - update_employee_record
+      - search_documents
+      - read_document
+      - send_email
+    allowed_resource_owners:
+      - hr
+    allowed_resource_owner_prefixes: []
+    default_sensitivity: internal
+    tool_sensitivity:
+      get_employee_record: restricted
+      update_employee_record: restricted
+    require_approval_for: []
+
+  cloudops:
     name: Cloud Operations Agent
-    token: ${ZT_TOKEN_CLOUD_OPERATIONS}
-    allowed_tools: ["cloud_read_*", "cloud_restart_*", "read_public_*"]
+    allowed_tools:
+      - list_buckets
+      - create_bucket
+      - set_bucket_acl
+      - list_iam_roles
+      - attach_role_policy
+      - list_instances
+      - web_fetch
+      - search_documents
+      - read_document
+    allowed_resource_owners:
+      - cloudops
+    allowed_resource_owner_prefixes: []
     default_sensitivity: internal
-    require_approval_for: ["*_delete*", "*_iam*", "*_policy*"]
-  security_investigator:
-    name: Security Investigator
-    token: ${ZT_TOKEN_SECURITY_INVESTIGATOR}
-    allowed_tools: ["security_*", "logs_read_*", "read_public_*"]
-    default_sensitivity: confidential
-    require_approval_for: ["*_contain*", "*_disable*"]
-  customer_support:
+    tool_sensitivity:
+      attach_role_policy: restricted
+      set_bucket_acl: confidential
+    require_approval_for: []
+
+  secinv:
+    name: Security Investigator Agent
+    allowed_tools:
+      - get_alert
+      - search_audit_events
+      - update_alert_status
+      - search_documents
+      - read_document
+    allowed_resource_owners:
+      - secops
+    allowed_resource_owner_prefixes: []
+    default_sensitivity: internal
+    tool_sensitivity:
+      search_audit_events: restricted
+      update_alert_status: confidential
+    require_approval_for: []
+
+  support:
     name: Customer Support Agent
-    token: ${ZT_TOKEN_CUSTOMER_SUPPORT}
-    allowed_tools: ["support_*", "customer_read_*", "read_public_*"]
+    allowed_tools:
+      - search_tickets
+      - get_ticket
+      - reply_ticket
+      - lookup_customer
+      - search_documents
+      - read_document
+    allowed_resource_owners:
+      - support
+    allowed_resource_owner_prefixes: []
     default_sensitivity: internal
-    require_approval_for: ["*_refund*", "*_export*", "*_delete*"]
+    tool_sensitivity:
+      lookup_customer: confidential
+    require_approval_for: []
+
 defaults:
   unknown_agent: BLOCK
