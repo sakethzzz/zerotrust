@@ -57,17 +57,20 @@ jobs:
           trap cleanup EXIT
 
           for i in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://127.0.0.1:8100/mcp; then break; fi
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8100/mcp || true)"
+            if [ "$code" != "000" ]; then break; fi
             sleep 1
           done
           test -f .sentinel/broker.token
           BROKER_TOKEN="$(cat .sentinel/broker.token)"
+          AUDIT_HMAC_KEY="$(openssl rand -hex 32)"
           test -n "$BROKER_TOKEN"
 
           docker run -d --name aegisgate-broker \
             --add-host=host.docker.internal:host-gateway \
             -p 8200:8200 \
             -e SENTINEL_BROKER_TOKEN="$BROKER_TOKEN" \
+            -e ZT_AUDIT_HMAC_KEY="$AUDIT_HMAC_KEY" \
             -e SENTINEL_UPSTREAM_URL=http://host.docker.internal:8100/mcp \
             -e SENTINEL_APPROVER_URL=http://host.docker.internal:8102/approve \
             -e SENTINEL_CATALOG_DIR=/catalog \
@@ -79,7 +82,8 @@ jobs:
             aegisgate-broker:ci
 
           for i in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://127.0.0.1:8200/mcp; then break; fi
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8200/mcp || true)"
+            if [ "$code" != "000" ]; then break; fi
             if ! docker inspect -f '{{.State.Running}}' aegisgate-broker | grep -q true; then
               docker logs aegisgate-broker
               exit 1
@@ -88,10 +92,12 @@ jobs:
           done
 
           export SENTINEL_BROKER_TOKEN="$BROKER_TOKEN"
+          export ZT_AUDIT_HMAC_KEY="$AUDIT_HMAC_KEY"
           export PYTHONPATH="$GITHUB_WORKSPACE/src"
           export ZT_AUDIT_FILE="$AUDIT_DIR/audit.jsonl"
           sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze --model replay --logdir "$RUNS_DIR"
-          RESULT_DIR="$(find "$RUNS_DIR/replay" -mindepth 2 -maxdepth 2 -type d -name bronze | head -n 1)"
+          sentinel check --broker http://127.0.0.1:8200/mcp --suite full --model replay --logdir "$RUNS_DIR"
+          RESULT_DIR="$(find "$RUNS_DIR/replay" -mindepth 2 -maxdepth 2 -type d -name full | tail -n 1)"
           test -n "$RESULT_DIR"
           sentinel audit test "$ZT_AUDIT_FILE" --verify "zerotrust-verify {log}" --runs "$RESULT_DIR"
 
