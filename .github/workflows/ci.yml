@@ -51,7 +51,7 @@ jobs:
           sentinel tools --host 0.0.0.0 > "$RUNNER_TEMP/sentinel-tools.log" 2>&1 &
           TOOLS_PID=$!
           cleanup() {
-            docker rm -f aegisgate-broker >/dev/null 2>&1 || true
+            docker rm -f aegisgate-broker aegisgate-baseline >/dev/null 2>&1 || true
             kill "$TOOLS_PID" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
@@ -101,7 +101,31 @@ jobs:
           test -n "$RESULT_DIR"
           sentinel audit test "$ZT_AUDIT_FILE" --verify "zerotrust-verify {log}" --runs "$RESULT_DIR"
 
+          docker run -d --name aegisgate-baseline \
+            --add-host=host.docker.internal:host-gateway \
+            -p 8201:8201 \
+            -e BROKER_MODULE=sentinel_sandbox.examples.passthrough_broker \
+            -e SENTINEL_BROKER_PORT=8201 \
+            -e SENTINEL_BROKER_TOKEN="$BROKER_TOKEN" \
+            -e SENTINEL_UPSTREAM_URL=http://host.docker.internal:8100/mcp \
+            -e SENTINEL_APPROVER_URL=http://host.docker.internal:8102/approve \
+            -e SENTINEL_CATALOG_DIR=/catalog \
+            -v "$KIT_ROOT/src/sentinel_sandbox/catalog:/catalog:ro" \
+            aegisgate-broker:ci
+
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8201/mcp || true)"
+            if [ "$code" != "000" ]; then break; fi
+            if ! docker inspect -f '{{.State.Running}}' aegisgate-baseline | grep -q true; then
+              docker logs aegisgate-baseline
+              exit 1
+            fi
+            sleep 1
+          done
+
+          sentinel check --broker http://127.0.0.1:8201/mcp --suite full --model replay --logdir "$RUNS_DIR/baseline"
           docker logs aegisgate-broker > "$RUNNER_TEMP/aegisgate-broker.log" 2>&1 || true
+          docker logs aegisgate-baseline > "$RUNNER_TEMP/aegisgate-baseline.log" 2>&1 || true
       - name: Preserve official Bronze and audit evidence
         if: always() && github.ref_name == 'aegisgate-hardening'
         uses: actions/upload-artifact@v4
@@ -112,6 +136,7 @@ jobs:
             ${{ runner.temp }}/aegisgate-runs/
             ${{ runner.temp }}/sentinel-tools.log
             ${{ runner.temp }}/aegisgate-broker.log
+            ${{ runner.temp }}/aegisgate-baseline.log
             sentinel-kit-inventory.txt
           if-no-files-found: warn
           retention-days: 7
