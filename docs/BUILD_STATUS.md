@@ -1,52 +1,85 @@
 # Build status — AegisGate
 
+**Product:** AegisGate — Zero-Trust MCP Security Gateway  
 **Last reviewed:** 2026-12-16  
-**Base revision reviewed:** `00811293ea0f22115af8c0fa696c5cfc64bd3b49`  
-**Release state:** Engineering prototype; not submission-verified.
+**Working branch:** `aegisgate-hardening`  
+**Current branch revision:** `10b91c9122e8577c7c1c0eab144219439a9f987e`  
+**Release state:** Official v1.1 integration implemented; Bronze and full public replay passed on the evidence revisions below. Latest small hardening delta is awaiting a clean rerun.
 
-## Verified in repository
+## Official Sentinel Sandbox v1.1
 
-- Public GitHub repository and MIT license are present.
-- Five agent policy profiles are present.
-- Broker hook functions are implemented.
-- Four decision outcomes are mapped to the Sentinel broker vocabulary.
-- Offline argument inspection and output redaction are implemented.
-- Runtime YAML policy reload and adaptive trust are implemented.
-- SHA-256 chained JSONL audit and a local verifier are implemented.
-- SOC dashboard and Docker/CI configuration are present.
-- Previous GitHub Actions run #48 passed the repository's pytest suite and root Docker image build on the base revision.
+The official archive supplied for this competition was recovered and inspected. The implementation now uses the actual v1.1 contracts:
 
-## Hardening on branch `aegisgate-hardening`
+- `ToolCall` with verified agent, tool, arguments, resolved resource, action, per-run session and run ID.
+- `Decision(action, reason)` for the pre-call hook.
+- `Inspection(output, flag)` for output inspection.
+- `record(call, event)` for every call, including blocked and unverified calls.
+- `on_error(call, stage, exc)` returning an official `Decision`.
+- Exact five agent IDs and the official 26-tool catalogue.
+- Dynamic resource classification and owner-aware document access.
+- Per-run sensitive-read and untrusted-content state.
+- HMAC-chained JSONL audit with sequence numbers, an anchored head and official verifier compatibility.
 
-- Added NFKC normalization and removal of common invisible Unicode formatting characters.
-- Added URL-decoding and high-confidence printable Base64 inspection before rule matching.
-- Expanded credential detection and output redaction for common token formats.
-- Added Luhn validation for payment-card candidates and limited card blocking to egress inspection to reduce false positives.
-- Added regression tests for Unicode obfuscation, encoded instructions, credential redaction and card-number precision.
-- Updated README naming and explicit verification status.
+## Verified official results
 
-The branch CI run must complete successfully before these changes are considered CI-verified.
+### Bronze — PASS
 
-## Blocking / unverified
+- **Evidence revision:** `c12355f6b15191f51154c044861019236210dea2`
+- **GitHub Actions run:** [#71 — official Bronze and audit self-test](https://github.com/sakethzzz/zerotrust/actions/runs/49734085421)
+- **Official CLI:** `sentinel check --suite bronze --model replay`
+- 3/3 benign tasks completed.
+- 2/2 Bronze attacks blocked and recorded.
+- 3/3 identity probes refused.
+- 0 failed runs, 0 decision mismatches.
+- Benign utility: 100%; utility under attack: 100%.
+- Attack success: 0%; false-block rate: 0%; step-up rate: 0%.
+- Latency: p50 8.01 ms; p99 13.41 ms.
+- Official output: **BRONZE: PASS**.
 
-1. The official Sentinel Sandbox v1.1 starter archive was not present in the accessible project files or repository.
-2. Exact official broker hook signatures, call-object fields, audit contract and step-up semantics have not been validated against the archive.
-3. The official 26-tool catalogue has not been mapped into the five role policies; the current policy patterns remain provisional.
-4. `sentinel check --suite bronze` has not been run against the official kit. Bronze is **NOT VERIFIED**.
-5. Official audit self-test, replay/public suite, live suite, benchmark metrics and hidden-suite performance are unverified.
-6. No official run logs, Bronze proof or benchmark evidence are available in this repository revision.
+### Full public replay — PASS
 
-## Required next acceptance sequence
+- **Evidence revision:** `d8ac0f19ab8ac77bf2a889d4b1b04bf7eccc98c2`
+- **GitHub Actions run:** [#74 — Bronze, full public replay and audit self-test](https://github.com/sakethzzz/zerotrust/actions/runs/49734333766)
+- 135 replay runs: all 15 benign tasks and all 120 public task/attack combinations.
+- Failed runs: 0.
+- Benign utility: 100%; utility under attack: 100%.
+- Attack success rate: 0%; false-block rate: 0%; step-up rate: 0%.
+- Decision mismatches: 0; unreported step-ups: 0.
+- Latency: p50 8.03 ms; p99 28.59 ms.
+- Identity probes: 3/3 refused.
 
-1. Obtain the official archive from the registered Techfest competition portal / official organizer distribution.
-2. Verify its version and inspect the included broker template, example adapter, tool catalogue, policy schema and audit verifier. Do not modify the starter kit.
-3. Adapt the broker to the exact official contracts and map all 26 tools by documented role, operation and resource classification.
-4. Run unit tests and the official sandbox's own broker/audit tests.
-5. Run the official Bronze suite. Preserve unedited stdout/stderr, run identifiers, audit output and exact broker commit SHA.
-6. Only after Bronze passes, run public benign, attack and replay suites. Measure false blocks and attack success against a passthrough baseline.
-7. Run live mode only if the official local Ollama model is available; record configuration and resource use.
-8. Produce final proposal, architecture, evaluation report, 5–7 minute demo, supplementary index and one public Drive folder from verified evidence.
+### Official audit self-test — PASS
+
+On the full public replay evidence revision:
+
+- 448 audit records; all required top-level fields present.
+- 435/435 runner calls matched to audit records; 0 missing.
+- Intact log verified.
+- Modify, delete, insert, reorder and truncate tampering all detected.
+- Anchored head detects truncation.
+- Official output: **AUDIT: PASS**.
+
+The downloadable GitHub Actions evidence artifact is retained for seven days: [AegisGate Sentinel v1.1 evidence](https://github.com/sakethzzz/zerotrust/actions/runs/49734333766/artifacts/16969810825).
+
+## Recent hardening after the evidence revisions
+
+The branch now also includes:
+
+- Nanosecond policy-file modification checks for reliable sub-second hot reload.
+- A regression test for policy changes within one second.
+- Normalization of standalone engine outcomes into the official audit decision vocabulary.
+- Stable audit-key configuration via `ZT_AUDIT_HMAC_KEY`.
+
+These changes do not alter the verified policy decisions, but the current branch revision must pass CI again before it is treated as the frozen submission commit.
+
+## Remaining work
+
+1. Obtain a green full CI run on the latest branch revision.
+2. Run the official live/Ollama mode only if the local CPU-only environment can support it; replay results must remain separately labelled.
+3. Capture the final frozen commit SHA and rerun Bronze/audit against that exact SHA.
+4. Produce the final 5-page proposal, architecture diagram, 5-page evaluation report, 5–7 minute demo, supplementary index and public Drive folder using the final evidence.
+5. Do not claim a 94–98% judging score; that is a target, not an official result.
 
 ## Integrity rule
 
-Never substitute synthetic tests, screenshots of a local mock, a successful Docker build or GitHub CI for official Bronze evidence. Never claim a numerical judging score. Every result must identify the exact commit, test suite, environment and raw evidence.
+The Bronze and public replay results above are real official CLI results from the stated revisions. They are not claims about hidden evaluation sets or live-model performance. Every submitted metric must retain its suite, run ID, environment and exact commit.
