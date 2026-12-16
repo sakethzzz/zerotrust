@@ -14,7 +14,7 @@
 - [x] Architecture diagram source, threat model, evaluation protocol and rubric map in repository.
 - [x] Timed demo script and supplementary materials index in repository.
 - [x] Raw official reports and audit evidence preserved as GitHub Actions artifact.
-- [x] Final documentation revision passed the full official CI workflow in run #100.
+- [x] Final documentation revision passed the full official CI workflow in run #101.
 
 ## Final submission package
 

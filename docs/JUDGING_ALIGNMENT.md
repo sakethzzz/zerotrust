@@ -11,18 +11,18 @@ This matrix maps the official Techfest × Zscaler rubric to implementation and m
 | Audit trail integrity | 10% | 448 records, 435/435 runner calls covered, 0 missing; modify/delete/insert/reorder/truncate all detected; AUDIT: PASS. | Verified |
 | Architecture | 10% | Inline Sentinel v1.1 broker, verified identity, policy engine, output inspection, approval path, HMAC audit and SOC dashboard. Architecture diagram and threat model in repository. | Implemented |
 | Policy adaptation | 5% | Nanosecond hot reload, live catalogue reload and per-run adaptive trust; sub-second reload regression test. | Verified by tests |
-| Performance | 5% | AegisGate p50 5.37 ms / p99 13.53 ms versus passthrough 3.89 ms / 5.80 ms in the same CI run. Judge-envelope benchmark remains separate. | Public replay measured |
+| Performance | 5% | AegisGate p50 7.07 ms / p99 26.26 ms versus passthrough 5.07 ms / 6.80 ms in the same CI run. Judge-envelope benchmark remains separate. | Public replay measured |
 | Code quality | 5% | Unit/contract tests, live dashboard smoke, root and official Docker builds, full official CI. | Verified |
 | SOC dashboard bonus | Up to +5% | Live audit-schema dashboard, 4-second refresh, HMAC integrity status; smoke test passed. | Implemented |
 | Additional bonus | Up to +5% | Per-run adaptive trust, runtime policy reload, output sanitization and anchored audit. Bonus depends on panel judgement. | Candidate; no bonus assumed |
 
 ## Latest evidence
 
-- Official Bronze, full public replay, audit, dashboard smoke and baseline: [GitHub Actions run #100](https://github.com/sakethzzz/zerotrust/actions/runs/49736497417).
-- Validated commit: `6f3b1c2f3300eb42e1bbf635e69c280731bfd600`.
+- Official Bronze, full public replay, audit, dashboard smoke and baseline: [GitHub Actions run #101](https://github.com/sakethzzz/zerotrust/actions/runs/49736911021).
+- Validated commit: `3c674cc8d7355727f77b716f40efd1e7fcfa23ac`.
 - Full replay: 135 runs, 0 failed, 100% utility, 0% attack success, 0% false blocks.
 - Same-suite baseline: passthrough 100% attack success versus AegisGate 0%.
-- Performance: p50 5.37 ms, p99 13.53 ms.
+- Performance: p50 7.07 ms, p99 26.26 ms.
 - Audit: 448 records, 435/435 covered, 0 missing, all five tamper modes detected.
 
 ## Evidence limits
