@@ -177,6 +177,10 @@ class AuditLog:
                     details = decision_value if isinstance(decision_value, dict) else {}
                     if details:
                         decision_value = details.get("outcome", "MONITOR")
+                    decision_value = {
+                        "ALLOW WITH MONITORING": "MONITOR",
+                        "STEP-UP VALIDATION": "STEP_UP",
+                    }.get(str(decision_value), str(decision_value))
 
                     record: dict[str, Any] = {
                         "seq": seq,
