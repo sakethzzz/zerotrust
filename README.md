@@ -61,11 +61,16 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Run the standalone REST interface:
+Run the SOC dashboard and local audit API against the same audit file used by the broker:
 
 ```bash
+# Linux/macOS
+export ZT_AUDIT_FILE=/path/to/audit.jsonl
+export ZT_AUDIT_HMAC_KEY='use-a-stable-random-secret'
 uvicorn zerotrust.app:app --reload --port 8080
 ```
+
+On Windows PowerShell, set the same variables with `$env:ZT_AUDIT_FILE` and `$env:ZT_AUDIT_HMAC_KEY` before starting Uvicorn. The dashboard reads the top-level audit schema, refreshes every four seconds and displays HMAC-chain integrity. The standalone `/v1/tools/call` endpoint is an authorization demonstration; actual MCP tool execution is performed by the official Sentinel v1.1 broker container.
 
 ## Official Sentinel Sandbox integration
 
