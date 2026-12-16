@@ -1,0 +1,32 @@
+name: Retrieve official Sentinel Sandbox v1.1 (temporary)
+on:
+  push:
+    branches: [aegisgate-hardening]
+  workflow_dispatch:
+jobs:
+  retrieve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the previously shared official starter archive
+        run: |
+          python -m pip install --disable-pip-version-check gdown
+          gdown --fuzzy "https://drive.google.com/file/d/1FZpN4N6hnazAvWNLzIc4Vz3zceZ5dsGd/view?pli=1" -O sentinel-sandbox-v1.1.zip
+          test -s sentinel-sandbox-v1.1.zip
+      - name: Extract and inventory the starter kit
+        run: |
+          mkdir -p sentinel-kit
+          unzip -q sentinel-sandbox-v1.1.zip -d sentinel-kit
+          find sentinel-kit -type f -printf '%P\n' | sort > sentinel-kit-inventory.txt
+          cat sentinel-kit-inventory.txt
+          tar -czf sentinel-sandbox-v1.1-inspection.tar.gz -C sentinel-kit .
+      - name: Preserve the unmodified archive and inventory as a temporary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-sandbox-v1.1-inspection
+          path: |
+            sentinel-sandbox-v1.1.zip
+            sentinel-sandbox-v1.1-inspection.tar.gz
+            sentinel-kit-inventory.txt
+          if-no-files-found: error
+          retention-days: 1
