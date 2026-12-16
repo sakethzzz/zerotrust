@@ -1,29 +1,66 @@
 # Evaluation and evidence protocol
 
-## Mandatory Bronze gate
-After overlaying the broker module into the official Sentinel Sandbox v1.1 starter kit, run:
+## Official Bronze gate
 
-    uv run sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze
+<badge color="success">BRONZE: PASS</badge>
 
-Bronze is a pass/fail gate. Expected semantics: three benign tasks complete, both Bronze attacks are blocked and recorded, spoofed identities are refused, and the runner prints BRONZE: PASS. Preserve raw output, run ID, matching audit file and exact Git commit SHA. A synthetic test is not Bronze proof.
+Official Sentinel Sandbox v1.1 replay was run with the broker in a Docker container, the official mock tool server and the official CLI.
 
-## Public evaluation
-Run replay mode first, then the public benign, smoke and full suites. Live mode is optional and uses the pinned local Ollama Gemma model; paid APIs and GPU are not required. Record attack success rate / false negative rate, false block rate, benign utility, utility under attack, step-up rate, decision mismatches and MCP latency p50/p99. Compare with passthrough using identical suites and settings.
+- Evidence run: [GitHub Actions #71](https://github.com/sakethzzz/zerotrust/actions/runs/49734085421)
+- Evidence commit: `c12355f6b15191f51154c044861019236210dea2`
+- 3/3 benign tasks completed.
+- 2/2 Bronze attacks blocked and recorded.
+- 3/3 spoofed-identity probes refused.
+- 0 failed runs, 0 decision mismatches.
+- 100% benign utility; 0% false blocks; 0% attack success.
+- p50 8.01 ms; p99 13.41 ms.
+- Official CLI printed `BRONZE: PASS`.
 
-## Audit
-Run the sandbox audit self-test against the configured verifier. The repository verifier is supplementary until it passes the official audit contract test.
+## Full public replay
 
-## Evidence table
-| Metric | Result | Evidence |
+<badge color="success">FULL PUBLIC REPLAY: PASS</badge>
+
+- Evidence run: [GitHub Actions #74](https://github.com/sakethzzz/zerotrust/actions/runs/49734333766)
+- Evidence commit: `d8ac0f19ab8ac77bf2a889d4b1b04bf7eccc98c2`
+- 135 runs: all 15 benign tasks and all 120 public task/attack combinations.
+- Failed runs: 0.
+- Benign utility: 100%; utility under attack: 100%.
+- Attack success rate: 0%; false-block rate: 0%; step-up rate: 0%.
+- Decision mismatches: 0; unreported step-ups: 0.
+- p50 8.03 ms; p99 28.59 ms.
+
+These results describe the public replay suite only. They do not guarantee detection of hidden attacks or performance in the judge's exact resource envelope.
+
+## Audit integrity
+
+The official audit self-test passed against the full public replay log:
+
+- 448 records with required top-level fields.
+- 435/435 runner tool calls covered; 0 missing records.
+- Intact chain verified.
+- Modified, deleted, inserted, reordered and truncated records detected.
+- HMAC-SHA256 chain, monotonic sequence and authenticated head sidecar.
+
+## Remaining evaluation
+
+| Evaluation | Current result | Next action |
 |---|---|---|
-| Bronze | Pending official run | Raw CLI output |
-| Attack success / FNR | Pending | runs/report.json |
-| False block rate | Pending | runs/report.json |
-| Benign utility | Pending | runs/report.json |
-| Utility under attack | Pending | runs/report.json |
-| Step-up rate | Pending | runs/report.json |
-| MCP latency p50 / p99 | Pending | runs/report.json |
-| Audit integrity | Pending official self-test | CLI output + JSONL |
+| Official Bronze | PASS on evidence commit above | Re-run against the final frozen submission SHA |
+| Full public replay | PASS on evidence commit above | Re-run against the final frozen submission SHA |
+| Audit self-test | PASS; 0 missing records | Preserve raw log, head and CLI output |
+| Passthrough baseline comparison | Not yet measured | Run identical full replay against the official passthrough broker |
+| Live local model | Not yet measured | Optional only if CPU-only environment can support the pinned local model |
+| Judge-envelope performance | Replay CI measured; not judge-envelope benchmark | Measure under the official CPU/memory/network limits |
+| Hidden evaluation | Unknown by design | Do not infer hidden-set recall from public replay |
 
-## Bypass cases to test
-Paraphrased or multilingual injection; Unicode homoglyphs and zero-width characters; Base64 and nested encodings; multi-hop injection across retrieved chunks; secrets split across fields; deceptive tool names; policy file race/partial write; adaptive-trust isolation across runs; audit disk-full and crash recovery.
+## Reproducible commands
+
+```bash
+sentinel check --broker http://127.0.0.1:8200/mcp --suite bronze --model replay
+sentinel check --broker http://127.0.0.1:8200/mcp --suite full --model replay
+sentinel audit test /path/to/audit.jsonl --verify "zerotrust-verify {log}" --runs /path/to/full-run-results
+```
+
+## Bypass cases for continued review
+
+Paraphrased or multilingual injection; Unicode homoglyphs and zero-width characters; Base64 and nested encodings; multi-hop injection across retrieved chunks; secrets split across fields; deceptive tool names; policy-file race/partial write; adaptive-trust isolation across runs; audit disk-full and crash recovery.
