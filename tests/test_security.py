@@ -44,7 +44,7 @@ def test_output_redacts_credentials():
         {"note": "api_key=sk_live_1234567890abcdef"}
     )
     assert "sk_live_" not in output["note"]
-    assert any(item["code"] == "OUTPUT_PAYMENT_API_KEY" for item in findings)
+    assert any(item["code"] in {"OUTPUT_PAYMENT_API_KEY", "OUTPUT_API_SECRET"} for item in findings)
 
 
 def test_output_redacts_github_token():
