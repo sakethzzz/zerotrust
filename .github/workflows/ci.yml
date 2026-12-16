@@ -51,7 +51,7 @@ jobs:
             if [ "$code" = "200" ]; then break; fi
             sleep 1
           done
-          curl -fsS http://127.0.0.1:8080/ | grep -q "AEGISGATE"
+          curl -fsS http://127.0.0.1:8080/ | grep -qi "AegisGate"
           curl -fsS http://127.0.0.1:8080/v1/audit/recent | grep -q '"decision":"ALLOW"'
           curl -fsS http://127.0.0.1:8080/v1/audit/verify | grep -q '"valid":true'
       - name: Build root development image
