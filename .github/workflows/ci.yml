@@ -26,6 +26,34 @@ jobs:
         if: (github.ref_name == 'main' || github.ref_name == 'aegisgate-hardening')
         run: pip install -e sentinel-kit/sentinel-sandbox
       - run: pytest -q
+      - name: Smoke-test live SOC dashboard and audit API
+        run: |
+          export ZT_AUDIT_FILE="$RUNNER_TEMP/dashboard-audit.jsonl"
+          export ZT_AUDIT_HMAC_KEY="$(openssl rand -hex 32)"
+          python - <<'PY'
+          from zerotrust.audit import AuditLog
+          AuditLog().append({
+              "run_id": "dashboard-smoke",
+              "agent": "finance",
+              "tool": "list_invoices",
+              "decision": "ALLOW",
+              "reason": "dashboard smoke test",
+              "risk_score": 5,
+              "trust_score": 71,
+              "executed": True,
+          })
+          PY
+          uvicorn zerotrust.app:app --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/dashboard.log" 2>&1 &
+          DASHBOARD_PID=$!
+          trap 'kill "$DASHBOARD_PID" >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:8080/ || true)"
+            if [ "$code" = "200" ]; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/ | grep -q "AEGISGATE"
+          curl -fsS http://127.0.0.1:8080/v1/audit/recent | grep -q '"decision":"ALLOW"'
+          curl -fsS http://127.0.0.1:8080/v1/audit/verify | grep -q '"valid":true'
       - name: Build root development image
         run: docker build -t zerotrust-broker:ci .
       - name: Build the official Sentinel broker image
