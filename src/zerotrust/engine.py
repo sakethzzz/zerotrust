@@ -47,7 +47,8 @@ class PolicyStore:
                 self._data, self._mtime = data, mt
                 return True
         except FileNotFoundError:
-            self._data = {"agents": {}, "defaults": {"unknown_agent": "BLOCK"}}\n            self._mtime = -1
+            self._data = {"agents": {}, "defaults": {"unknown_agent": "BLOCK"}}
+            self._mtime = -1
         return False
     def agent(self, name: str) -> dict[str, Any]:
         self.reload()
