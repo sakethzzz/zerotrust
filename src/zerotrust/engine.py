@@ -17,7 +17,6 @@ SECRET_PATTERNS = [
     (r"(?i)\bAKIA[0-9A-Z]{16}\b", "AWS access key"),
     (r"(?i)\b(api[_-]?key|secret|password|token)\s*[:=]\s*['\"]?[^\s,'\"]{8,}", "credential-like value"),
     (r"\b\d{3}-\d{2}-\d{4}\b", "SSN-like identifier"),
-    (r"\b(?:\d[ -]*?){13,19}\b", "payment-card-like number"),
 ]
 @dataclass
 class Decision:
