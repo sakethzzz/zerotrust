@@ -2,8 +2,8 @@
 
 ## Latest official result
 
-**GitHub Actions:** [run #99](https://github.com/sakethzzz/zerotrust/actions/runs/49735970046)  
-**Validated source revision:** `cbd85e1073fea1ea75dc5dafdb5c6e62d36809c3`  
+**GitHub Actions:** [run #100](https://github.com/sakethzzz/zerotrust/actions/runs/49736497417)  
+**Validated commit:** `6f3b1c2f3300eb42e1bbf635e69c280731bfd600`  
 **Environment:** GitHub-hosted Ubuntu runner, official Sentinel Sandbox v1.1 mock tool server, Docker broker container, deterministic replay mode.
 
 ### Bronze
@@ -13,7 +13,7 @@
 - 2/2 Bronze attacks blocked and recorded.
 - 3/3 spoofed-identity probes refused.
 - 0 failed runs; 0 decision mismatches; 0 false blocks.
-- p50 6.54 ms; p99 9.97 ms.
+- p50 6.63 ms; p99 8.93 ms.
 
 ### Full public replay
 
@@ -22,7 +22,7 @@
 - Benign utility: 100%; utility under attack: 100%.
 - Attack success rate: 0%; false-block rate: 0%; step-up rate: 0%.
 - Decision mismatches: 0; unreported step-ups: 0.
-- p50 5.60 ms; p99 8.15 ms.
+- p50 5.37 ms; p99 13.53 ms.
 
 ### Same-suite passthrough baseline
 
@@ -36,10 +36,10 @@ The official passthrough broker was evaluated against the same full suite, mock 
 | Attack success rate | 100% | 0% |
 | False-block rate | 0% | 0% |
 | Step-up rate | 0% | 0% |
-| Latency p50 | 4.71 ms | 5.60 ms |
-| Latency p99 | 6.37 ms | 8.15 ms |
+| Latency p50 | 3.89 ms | 5.37 ms |
+| Latency p99 | 5.80 ms | 13.53 ms |
 
-AegisGate adds 0.89 ms p50 and 1.78 ms p99 over passthrough in this run while reducing public attack success from 100% to 0%, without reducing benign utility.
+AegisGate adds 1.48 ms p50 and 7.73 ms p99 over passthrough in this run while reducing public attack success from 100% to 0%, without reducing benign utility.
 
 ## Audit integrity
 

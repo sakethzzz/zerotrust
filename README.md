@@ -42,10 +42,10 @@ The broker decision path is deterministic and CPU-only. It makes no paid API cal
 | Attack success rate | 0% | 0% |
 | False-block rate | 0% | 0% |
 | Step-up rate | 0% | 0% |
-| Latency p50 | 6.54 ms | 5.60 ms |
-| Latency p99 | 9.97 ms | 8.15 ms |
+| Latency p50 | 6.63 ms | 5.37 ms |
+| Latency p99 | 8.93 ms | 13.53 ms |
 
-- Latest complete evidence: [GitHub Actions run #99](https://github.com/sakethzzz/zerotrust/actions/runs/49735970046), source revision `cbd85e1073fea1ea75dc5dafdb5c6e62d36809c3`. The same run proves Bronze, full public replay, audit, live dashboard smoke, both Docker builds and the official passthrough comparison.
+- Latest complete evidence: [GitHub Actions run #100](https://github.com/sakethzzz/zerotrust/actions/runs/49736497417), validated commit `6f3b1c2f3300eb42e1bbf635e69c280731bfd600`. The same run proves Bronze, full public replay, audit, live dashboard smoke, both Docker builds and the official passthrough comparison.
 - Full audit: 448 records, 435/435 runner calls covered, 0 missing; modify, delete, insert, reorder and truncate tampering all detected.
 
 These are measured public replay results, not a guaranteed judging score, hidden-set result or live-model result. The latest hardening commits after the evidence revisions are being revalidated by CI before the submission commit is frozen.

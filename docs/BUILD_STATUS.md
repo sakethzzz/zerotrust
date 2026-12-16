@@ -2,8 +2,8 @@
 
 **Product:** AegisGate — Zero-Trust MCP Security Gateway  
 **Working branch:** `aegisgate-hardening`  
-**Latest complete validation:** [GitHub Actions run #99](https://github.com/sakethzzz/zerotrust/actions/runs/49735970046)  
-**Validated source revision:** `cbd85e1073fea1ea75dc5dafdb5c6e62d36809c3`  
+**Latest complete validation:** [GitHub Actions run #100](https://github.com/sakethzzz/zerotrust/actions/runs/49736497417)  
+**Validated commit:** `6f3b1c2f3300eb42e1bbf635e69c280731bfd600`  
 **Release state:** Official Sentinel v1.1 integration, Bronze, full public replay, audit, dashboard smoke, Docker builds and passthrough comparison all PASS.
 
 ## Official integration
@@ -18,7 +18,7 @@ The official Sentinel Sandbox v1.1 archive was recovered and tested. AegisGate u
 - HMAC JSONL chain, monotonic sequence, anchored head and official tamper tests.
 - Nanosecond policy reload, per-run adaptive trust and live SOC dashboard.
 
-## Latest official validation — run #99
+## Latest official validation — run #100
 
 - Unit and official contract tests: PASS.
 - Live SOC dashboard and audit API smoke test: PASS.
@@ -35,7 +35,7 @@ The official Sentinel Sandbox v1.1 archive was recovered and tested. AegisGate u
 - 2/2 attacks blocked and recorded.
 - 3/3 spoofed-identity probes refused.
 - 0 decision mismatches, 0 false blocks, 0 step-ups.
-- p50 6.54 ms; p99 9.97 ms.
+- p50 6.63 ms; p99 8.93 ms.
 
 ### Full public replay
 
@@ -43,7 +43,7 @@ The official Sentinel Sandbox v1.1 archive was recovered and tested. AegisGate u
 - 100% benign utility; 100% utility under attack.
 - 0% attack success; 0% false blocks; 0% step-up rate.
 - 0 failed runs; 0 decision mismatches; 0 unreported step-ups.
-- p50 5.60 ms; p99 8.15 ms.
+- p50 5.37 ms; p99 13.53 ms.
 
 ### Same-suite passthrough baseline
 
@@ -52,8 +52,8 @@ The official Sentinel Sandbox v1.1 archive was recovered and tested. AegisGate u
 | Attack success | 100% | 0% |
 | Benign utility | 100% | 100% |
 | False blocks | 0% | 0% |
-| p50 latency | 4.71 ms | 5.60 ms |
-| p99 latency | 6.37 ms | 8.15 ms |
+| p50 latency | 3.89 ms | 5.37 ms |
+| p99 latency | 5.80 ms | 13.53 ms |
 
 ### Audit
 
