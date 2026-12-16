@@ -42,12 +42,10 @@ The broker decision path is deterministic and CPU-only. It makes no paid API cal
 | Attack success rate | 0% | 0% |
 | False-block rate | 0% | 0% |
 | Step-up rate | 0% | 0% |
-| Latency p50 | 9.33 ms | 7.56 ms |
-| Latency p99 | 13.70 ms | 11.83 ms |
+| Latency p50 | 6.54 ms | 5.60 ms |
+| Latency p99 | 9.97 ms | 8.15 ms |
 
-- Bronze: [GitHub Actions run #71](https://github.com/sakethzzz/zerotrust/actions/runs/49734085421), evidence commit `c12355f6b15191f51154c044861019236210dea2`.
-- Full public replay and audit: [GitHub Actions run #74](https://github.com/sakethzzz/zerotrust/actions/runs/49734333766), evidence commit `d8ac0f19ab8ac77bf2a889d4b1b04bf7eccc98c2`.
-- Same-suite passthrough comparison: [GitHub Actions run #87](https://github.com/sakethzzz/zerotrust/actions/runs/49735303998), evidence commit `7b841fc0885331be07c46b0cab0d7a7a592e2d5a`: passthrough attack success 100%; AegisGate 0%, with 100% benign utility in both.
+- Latest complete evidence: [GitHub Actions run #99](https://github.com/sakethzzz/zerotrust/actions/runs/49735970046), source revision `cbd85e1073fea1ea75dc5dafdb5c6e62d36809c3`. The same run proves Bronze, full public replay, audit, live dashboard smoke, both Docker builds and the official passthrough comparison.
 - Full audit: 448 records, 435/435 runner calls covered, 0 missing; modify, delete, insert, reorder and truncate tampering all detected.
 
 These are measured public replay results, not a guaranteed judging score, hidden-set result or live-model result. The latest hardening commits after the evidence revisions are being revalidated by CI before the submission commit is frozen.

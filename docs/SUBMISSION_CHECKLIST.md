@@ -2,28 +2,28 @@
 
 ## Verified technical work
 
-- [x] Public MIT repository exists: https://github.com/sakethzzz/zerotrust
-- [x] Official Sentinel Sandbox v1.1 hook integration implemented.
-- [x] Official `sentinel check --suite bronze` printed `BRONZE: PASS` on evidence commit `c12355f6b15191f51154c044861019236210dea2`.
-- [x] All three Bronze benign tasks completed.
-- [x] Both Bronze attacks blocked and recorded.
-- [x] All three spoofed-identity probes refused.
-- [x] Full public replay passed: 135 runs, 0 failed, 0 attack success, 0 false blocks on evidence commit `d8ac0f19ab8ac77bf2a889d4b1b04bf7eccc98c2`.
-- [x] Official audit self-test passed: 435/435 runner calls covered; modify, delete, insert, reorder and truncate tampering detected.
-- [x] Architecture diagram and threat model documented in the repository.
-- [x] Raw Bronze/full reports and audit evidence preserved as GitHub Actions artifacts.
+- [x] Public MIT repository: https://github.com/sakethzzz/zerotrust
+- [x] Official Sentinel Sandbox v1.1 integration.
+- [x] Official Bronze: 3/3 benign, 2/2 attacks blocked, 3/3 identity probes refused.
+- [x] Full public replay: 135 runs, 0 failed, 100% benign utility, 0% attack success, 0% false blocks.
+- [x] Same-suite official passthrough baseline: 100% attack success versus 0% with AegisGate.
+- [x] Official audit self-test: 448 records, 435/435 calls covered, all five tamper modes detected.
+- [x] All four decision outcomes exercised in contract tests.
+- [x] Live SOC dashboard and audit API smoke test.
+- [x] Root and official broker Docker image builds.
+- [x] Architecture diagram source, threat model, evaluation protocol and rubric map in repository.
+- [x] Timed demo script and supplementary materials index in repository.
+- [x] Raw official reports and audit evidence preserved as GitHub Actions artifact.
 
 ## Final submission package
 
-- [ ] Re-run Bronze, full public replay and audit self-test on the final frozen commit SHA.
-- [ ] Freeze and publish the exact submission commit/tag after latest CI is green.
-- [ ] Technical Proposal PDF (maximum 5 pages, A4, minimum 11 pt).
-- [ ] Architecture diagram exported as a submission-ready asset.
-- [ ] Security Evaluation Report PDF (maximum 5 pages, A4, minimum 11 pt).
-- [ ] 5–7 minute demo video showing benign utility, both Bronze attacks, all four decisions, policy reload, dashboard and audit tamper detection.
-- [ ] Supplementary Materials Index.
-- [ ] One public Google Drive master folder with Anyone-with-link viewer access.
-- [ ] Portal submission points to the single master folder.
-- [ ] Team can explain the policy model, threat assumptions, public replay results, limitations and bypass hypotheses.
+- [ ] Technical Proposal PDF (maximum five pages, A4, minimum 11 pt).
+- [ ] Architecture Diagram exported as a submission-ready PDF.
+- [ ] Security Evaluation Report PDF (maximum five pages, A4, minimum 11 pt).
+- [ ] Record and review the 5–7 minute demo video using `docs/DEMO_SCRIPT.md`.
+- [ ] Create the single public Google Drive master folder and set Anyone-with-link Viewer access.
+- [ ] Upload final PDFs, demo video, raw evidence and supplementary index to that folder.
+- [ ] Freeze/tag the final commit and include the exact SHA in the submission index.
+- [ ] Submit only the single master folder link through the competition portal.
 
-Do not label public replay as hidden-set performance or claim a 94–98% judging score. Preserve each metric with its suite, run ID, environment and exact commit SHA.
+Do not label public replay as hidden-set performance or claim a guaranteed judging score. Preserve every metric with suite, run ID, environment and exact commit SHA.
