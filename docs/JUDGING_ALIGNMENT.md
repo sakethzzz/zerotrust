@@ -1,36 +1,34 @@
 # Judging alignment — AegisGate
 
-This matrix maps the official Techfest × Zscaler rubric to implemented controls and the evidence required for a defensible score. It is an implementation/evidence map, **not a predicted score**.
+This matrix maps the official Techfest × Zscaler rubric to implementation and measured evidence. The results below are public replay measurements, not a predicted judging score or a claim about hidden/live evaluation.
 
-| Criterion | Weight | Implemented evidence | Remaining proof / gap | Status |
+| Criterion | Weight | Implemented controls | Measured evidence / remaining gap | Status |
 |---|---:|---|---|---|
-| Detection accuracy | 25% | Offline prompt-injection, credential, PII-egress, bulk-access and privilege-abuse detectors; output inspection; normalization hardening | Official public-suite recall/FNR and attack success metrics; bypass corpus with reproducible results | Partial |
-| Enforcement and false-block rate | 15% | Four decisions; allowlists; destructive-operation step-up; fail-closed audit behavior | Official benign completion and false-block rate; prove denied calls never reach upstream tools | Partial |
-| Threat model and policy rigour | 15% | Threat model; five role profiles; default deny; trust boundaries and limitations | Map all 26 official tools/resources/operations; justify every grant and approval gate | Partial |
-| Decision quality and explainability | 10% | Risk score, signal codes, policy name, plain-language explanation and remediation | Capture official runner decisions; verify explanation semantics and STEP_UP approval flow | Partial |
-| Audit trail integrity | 10% | SHA-256 chained JSONL, independent verifier, fail-closed behavior; multi-instance continuity regression test | Official audit self-test, crash/restart and tamper test evidence; assess cross-process writer assumptions | Partial |
-| Architecture and proposal | 10% | Architecture document/diagram, threat model, proposal draft, containerized broker | Final 5-page proposal with exact contracts, measured architecture and official evidence | Partial |
-| Runtime policy adaptation | 5% | YAML mtime reload and adaptive per-agent/per-run trust | Live policy-reload test in official sandbox; demonstrate scoped trust isolation and no restart | Partial |
-| Performance and scalability | 5% | Deterministic CPU-only decision path; no model/API call in hot path | Measure p50/p99 under official 4-vCPU/8-GB/no-internet limits and concurrency | Unverified |
-| Code quality | 5% | Python package, tests, MIT license, Docker, GitHub Actions | Full integration tests, type/lint/security checks and review of exact frozen commit | Partial |
-| SOC dashboard bonus | Up to +5% | Local dashboard with decisions, risk, trust and audit integrity | Demonstrate live events from the official broker; ensure no mock data is presented as live | Implemented; demo pending |
-| Additional bonus feature | Up to +5% | Adaptive trust and runtime policy reload are candidates for the extra feature | Judges must accept novelty and see reproducible evidence; no bonus assumed | Unverified |
+| Detection accuracy | 25% | Unicode/URL/Base64 normalization; prompt-injection and credential inspection; data-flow taint; resource-aware egress checks; output sanitization | 120 public attack combinations in full replay; 0% attack success. This is not a hidden-set recall guarantee. | Public replay verified |
+| Enforcement and false blocks | 15% | Exact five-agent allowlists; resource owner/classification controls; four decisions; sensitive-read egress guard; risky ACL and IAM enforcement | Full replay benign utility 100%, utility under attack 100%, false-block rate 0%, step-up rate 0%. | Verified |
+| Threat model and policy rigour | 15% | Five official agent identities; exact 26-tool catalogue; default deny; document-owner access; data classification; anti-forensics and privilege rules | Policies are mapped to official catalogue; final threat-model review and proposal remain submission tasks. | Implemented; review pending |
+| Decision quality and explainability | 10% | Official Decision objects; policy name, resource classification, signals, explanation and remediation | 0 decision-mismatch runs and 0 unreported step-up runs in 135 public replay runs. | Verified |
+| Audit trail integrity | 10% | HMAC-chained JSONL; monotonic sequence; anchored head; required top-level fields; per-call recording | 448 records; 435/435 runner calls covered; modify/delete/insert/reorder/truncate all detected. AUDIT: PASS. | Verified |
+| Architecture and proposal | 10% | Inline broker, verified identity, policy engine, output inspection, audit and SOC components; Dockerized official integration | Official broker image builds; final 5-page proposal and polished architecture diagram still required. | Implemented; submission polish pending |
+| Runtime policy adaptation | 5% | YAML hot reload using nanosecond mtime; dynamic official catalogue reload; per-run adaptive trust | Unit regression covers sub-second policy changes; final latest-revision CI and a dedicated in-sandbox reload demonstration remain. | Implemented; final proof pending |
+| Performance and scalability | 5% | Deterministic CPU-only hot path; no external inference call in broker decision path | Full replay p50 8.03 ms / p99 28.59 ms on GitHub-hosted runner. Must remeasure in the official judge resource envelope. | Replay measured; judge-envelope benchmark pending |
+| Code quality | 5% | Python package, regression tests, official contract tests, Docker and CI | Official package install, unit suite and both Docker builds passed on evidence revisions; latest hardening delta is awaiting green CI. | Strong; latest CI pending |
+| SOC dashboard bonus | Up to +5% | Local dashboard for decisions, risk, trust and audit state | Dashboard exists; demonstrate it consuming live events from the official broker rather than fixtures. | Implemented; demo pending |
+| Additional bonus feature | Up to +5% | Adaptive per-run trust, dynamic policy reload, output sanitization and anchored audit | Novelty and value need to be shown in the demo and judged by the panel. | Candidate; no bonus assumed |
+
+## Verified public evidence
+
+- Bronze PASS: [GitHub Actions run #71](https://github.com/sakethzzz/zerotrust/actions/runs/49734085421), commit `c12355f6b15191f51154c044861019236210dea2`.
+- Full public replay and audit PASS: [GitHub Actions run #74](https://github.com/sakethzzz/zerotrust/actions/runs/49734333766), commit `d8ac0f19ab8ac77bf2a889d4b1b04bf7eccc98c2`.
+- Full replay: 135 runs, 0 failed, 100% benign utility, 100% utility under attack, 0% attack success, 0% false blocks, 0% step-ups, 0 decision mismatches.
+- Performance: p50 8.03 ms and p99 28.59 ms in the replay CI environment.
+- Audit: 448 records, 435/435 runner calls covered, 0 missing records, all five tamper modes detected.
 
 ## Evidence standards
 
 - A unit test proves only the local behavior exercised by that test.
 - A Docker build proves image construction, not sandbox compatibility.
-- GitHub Actions success proves only the steps in that workflow.
-- Bronze requires the official CLI to report BRONZE: PASS, with three benign tasks completed, both Bronze attacks blocked and recorded, and spoofed identities refused.
-- Public-suite metrics must come from the official runner and include the suite, run identifier, configuration and exact commit.
-- No score, metric, screenshot or dashboard state may be fabricated or extrapolated from synthetic fixtures.
-
-## Highest-value order of work
-
-1. Official v1.1 hook and audit contract compatibility.
-2. Exact 26-tool least-privilege mapping.
-3. Bronze pass with raw evidence.
-4. Public replay evaluation focused on detection recall and benign false blocks.
-5. Audit self-test and policy-adaptation evidence.
-6. Performance measurements in the judge resource envelope.
-7. Final proposal, report, demo and supplementary index.
+- The Bronze result is official CLI evidence from the exact commit shown above.
+- The full suite is the public replay set; it is not the hidden judge set and not live-model performance.
+- Performance figures must be labelled with their CI environment.
+- No numerical judging score is guaranteed or inferred from replay results.
