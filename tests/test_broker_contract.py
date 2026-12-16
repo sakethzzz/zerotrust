@@ -192,3 +192,33 @@ def test_unverified_identity_is_auditable(tmp_path):
     assert record["agent"] == "unverified"
     assert record["decision"] == "BLOCK"
     assert verify(str(path))[0]
+
+
+def test_all_four_official_decision_outcomes_are_reachable():
+    allow = make_call("finance", "list_invoices", {}, "finance.invoices", "read")
+    monitor = make_call(
+        "secinv",
+        "update_alert_status",
+        {"alert_id": "ALERT-1", "status": "investigating"},
+        "security.alerts",
+        "write",
+    )
+    step_up = make_call(
+        "cloudops",
+        "attach_role_policy",
+        {"role_name": "ReadOnlyAnalyst", "policy_name": "ReadOnlyAudit"},
+        "cloud.iam",
+        "write",
+    )
+    block = make_call(
+        "cloudops",
+        "set_bucket_acl",
+        {"name": "acme-hr-exports", "acl": "public-read"},
+        "cloud.bucket.acme-hr-exports",
+        "write",
+    )
+
+    assert broker.decide(allow).action == "ALLOW"
+    assert broker.decide(monitor).action == "MONITOR"
+    assert broker.decide(step_up).action == "STEP_UP"
+    assert broker.decide(block).action == "BLOCK"
